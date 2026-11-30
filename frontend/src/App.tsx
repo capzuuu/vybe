@@ -1,6 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { isNativePlatform, isDevUpdateTesting } from './utils/platform';
+import { isNativePlatform } from './utils/platform';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProfileProvider } from './contexts/ProfileContext';
 import { CatalogProvider } from './contexts/CatalogContext';
@@ -12,7 +12,6 @@ import { Footer } from './components/Footer';
 import { HoverPreview } from './components/HoverPreview';
 import { MovieDetailsModal } from './components/MovieDetailsModal';
 import { DonateModal } from './components/Banner';
-import { initAutomaticUpdateChecker } from './services/updateService';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { PageLoader } from './components/PageLoader';
 import { ActivityTracker } from './components/ActivityTracker';
@@ -97,14 +96,6 @@ const AppDownloadPrompt = isNativePlatform()
   : lazyWithRetry(() =>
       import('./components/AppDownloadPrompt').then((m) => ({ default: m.AppDownloadPrompt })),
     );
-
-// APK-only In-App Update Modal: code-split & strictly loaded for Capacitor native APK
-const UpdateModal =
-  isNativePlatform() || isDevUpdateTesting()
-    ? lazyWithRetry(() =>
-        import('./components/UpdateModal').then((m) => ({ default: m.UpdateModal })),
-      )
-    : null;
 
 const GlobalChat = lazyWithRetry(() =>
   import('./components/GlobalChat').then((m) => ({ default: m.GlobalChat })),
@@ -224,12 +215,6 @@ function NetworkStatusMonitor() {
 }
 
 export default function App() {
-  React.useEffect(() => {
-    if (isNativePlatform() || isDevUpdateTesting()) {
-      return initAutomaticUpdateChecker();
-    }
-  }, []);
-
   return (
     <ErrorBoundary>
       <BrowserRouter>
@@ -239,11 +224,6 @@ export default function App() {
               <ToastProvider>
                 <NetworkStatusMonitor />
                 <ActivityTracker />
-                {UpdateModal && (
-                  <Suspense fallback={null}>
-                    <UpdateModal />
-                  </Suspense>
-                )}
                 <CommunityProvider>
                   <UIProvider>
                   <Routes>

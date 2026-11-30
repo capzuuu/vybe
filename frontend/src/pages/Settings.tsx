@@ -15,9 +15,7 @@ import {
   Shield,
   Bell,
   Film,
-  RefreshCw,
 } from 'lucide-react';
-import { checkForAppUpdates, getAppCurrentVersion, isAppEligibleForUpdate } from '../services/updateService';
 import './settings.css';
 
 export function Settings() {
@@ -57,29 +55,6 @@ export function Settings() {
   const [notifTips, setNotifTips] = useState<boolean>(() => {
     return localStorage.getItem('vybe_notif_tips') !== 'false';
   });
-
-  const [installedVersion, setInstalledVersion] = useState<string>('v1.0.0');
-  const [checkingUpdate, setCheckingUpdate] = useState<boolean>(false);
-
-  React.useEffect(() => {
-    getAppCurrentVersion().then((info) => {
-      setInstalledVersion(`v${info.version}`);
-    });
-  }, []);
-
-  const handleCheckUpdates = async () => {
-    setCheckingUpdate(true);
-    try {
-      const res = await checkForAppUpdates(true);
-      if (!res.hasUpdate) {
-        showToast('Vybe is up to date (latest version).', { icon: 'check' });
-      }
-    } catch {
-      showToast('Could not check for updates. Please verify your connection.', { icon: 'info' });
-    } finally {
-      setCheckingUpdate(false);
-    }
-  };
 
   // Handlers
   const handleLanguageChange = (val: string) => {
@@ -409,32 +384,6 @@ export function Settings() {
           </div>
         </div>
       </section>
-
-      {/* 5. App Version & Updates (APK only) */}
-      {isAppEligibleForUpdate() && (
-        <section className="settings-section">
-          <h2 className="settings-section__title">App & Updates</h2>
-          <div className="settings-section__content">
-            <div className="settings-row">
-              <div className="settings-row__info">
-                <span className="settings-row__label">App Version</span>
-                <span className="settings-row__desc">
-                  Vybe Android APK streaming client ({installedVersion}).
-                </span>
-              </div>
-              <button
-                type="button"
-                className="settings-action-btn"
-                onClick={handleCheckUpdates}
-                disabled={checkingUpdate}
-              >
-                <RefreshCw size={15} className={checkingUpdate ? 'animate-spin' : ''} />
-                <span>{checkingUpdate ? 'Checking…' : 'Check for Updates'}</span>
-              </button>
-            </div>
-          </div>
-        </section>
-      )}
     </div>
   );
 }

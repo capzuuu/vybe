@@ -113,12 +113,6 @@ export function initCapacitor(): void {
 
   // Handle Android hardware Back button / gesture
   CapApp.addListener('backButton', ({ canGoBack }) => {
-    // 0. Trap back button if a mandatory force update is active
-    if (document.querySelector('[data-force-update="true"]')) {
-      // Cannot dismiss or bypass mandatory update
-      return;
-    }
-
     // 1. Exit DOM fullscreen playback if active
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});

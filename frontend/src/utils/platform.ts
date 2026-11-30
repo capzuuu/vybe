@@ -42,17 +42,3 @@ export function isNativePlatform(): boolean {
   return false;
 }
 
-/**
- * Checks whether the current URL contains test query parameters
- * for testing the APK update dialog in development or preview mode.
- */
-export function isDevUpdateTesting(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    const search = window.location.search;
-    return search.includes('testUpdate=1') || search.includes('testForceUpdate=1');
-  } catch {
-    return false;
-  }
-}
-
