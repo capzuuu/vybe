@@ -4,7 +4,9 @@ import { Capacitor } from '@capacitor/core';
 import { isNativePlatform } from '../utils/platform';
 import { useToast } from '../contexts/ToastContext';
 import { useLockBodyScroll } from '../hooks';
-import { Banner } from './Banner';
+import { trackApkDownload } from '../services/realtimeMonitorService';
+import gcashLogo from '../assets/gcash-logo.svg';
+import gcashQr from '../assets/gcash-qr.jpg';
 import {
   Volume2,
   Gift,
@@ -311,6 +313,20 @@ export function Footer() {
           <button className="footer__service-btn" onClick={handleServiceCode}>
             {serviceCode ? `Service Code: ${serviceCode}` : 'Service Code'}
           </button>
+          {!isNativeApp && (
+            <a
+              href="/Vybe.apk"
+              download="Vybe.apk"
+              className="footer__apk-btn"
+              onClick={() => {
+                trackApkDownload('footer');
+                showToast('Downloading Vybe Android app (Vybe.apk)…', { icon: 'check' });
+              }}
+            >
+              <Download size={14} aria-hidden="true" />
+              <span>Download APK</span>
+            </a>
+          )}
         </div>
 
         <div className="footer__copyright">
