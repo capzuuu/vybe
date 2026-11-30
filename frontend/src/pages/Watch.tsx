@@ -419,9 +419,8 @@ export function Watch() {
 
   if (loadingTitle && !title) {
     return (
-      <div className="watch-loading-screen">
-        <div className="spinner" />
-        <p>Loading title stream...</p>
+      <div className="watch-loading-screen" aria-label="Loading title stream" role="status">
+        <LoadingSkeleton type="watch" />
       </div>
     );
   }

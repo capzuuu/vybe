@@ -89,3 +89,5 @@ CORS is also pre-configured on FastAPI for development convenience.
 
 All `/api/*` frontend calls on Vercel are automatically proxied to the live Render backend via `vercel.json`.
 
+
+

@@ -2,6 +2,7 @@
 
 .movie-card {
   position: relative;
+  min-width: 0;
   flex: 0 0 calc((100% - (var(--cards) - 1) * var(--card-gap)) / var(--cards));
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -28,8 +29,44 @@
   background-color: var(--c-card);
 }
 
+.movie-card:not(.movie-card--poster) .movie-card__art::after {
+  content: '';
+  position: absolute;
+  inset: 42% 0 0;
+  background: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.78) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
 .movie-card--poster .movie-card__art {
   aspect-ratio: 2 / 3;
+}
+
+.movie-card__caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.34rem 0.1rem 0.05rem;
+}
+
+.movie-card__caption-title {
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--c-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.movie-card__caption-meta {
+  font-size: 0.68rem;
+  color: var(--c-text-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .movie-card__badge {
@@ -146,6 +183,7 @@
     opacity: 0;
     transform: scale(0.92);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -262,3 +300,33 @@
   color: var(--c-text-2);
 }
 
+/* ── Mobile & Touch Card Refinements ─────────────────────── */
+
+@media (max-width: 639px) {
+  .movie-card__art {
+    border-radius: 8px;
+  }
+
+  .continue-card__info {
+    padding: 0.45rem 0.15rem 0;
+    font-size: 0.84rem;
+  }
+
+  .continue-card__meta {
+    font-size: 0.74rem;
+  }
+}
+
+@media (hover: none),
+(max-width: 639px) {
+  .continue-card__play-btn {
+    opacity: 0.85;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .continue-card__remove {
+    opacity: 0.92;
+    width: 28px;
+    height: 28px;
+  }
+}

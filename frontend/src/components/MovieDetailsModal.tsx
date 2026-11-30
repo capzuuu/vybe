@@ -14,6 +14,7 @@ import { ReviewModal } from './ReviewModal';
 import { ShareRecommendModal } from './ShareRecommendModal';
 import { formatLength, formatRuntime } from '../utils/format';
 import { similar, getTitleDetails } from '../services/catalogService';
+import { LoadingSkeleton } from './ui/LoadingSkeleton';
 import type { Episode, Season, Title, Trailer } from '../types';
 import './modal.css';
 
@@ -134,12 +135,8 @@ export function MovieDetailsModal() {
 
   if (!title) {
     return (
-      <div className="modal-backdrop" role="dialog" aria-modal="true">
-        <div
-          ref={modalRef}
-          className="modal-container"
-          style={{ minHeight: '320px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        >
+      <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Loading title details">
+        <div ref={modalRef} className="modal-container">
           <button
             type="button"
             className="modal-close-btn circle-btn"
@@ -148,7 +145,7 @@ export function MovieDetailsModal() {
           >
             <X size={20} />
           </button>
-          <div className="spinner" style={{ width: 44, height: 44 }} />
+          <LoadingSkeleton type="modal" />
         </div>
       </div>
     );

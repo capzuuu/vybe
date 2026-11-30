@@ -1,0 +1,18 @@
+{
+  "status": "success",
+  "latest_version": "1.1.0",
+  "latest_build": 2,
+  "min_supported_version": "1.0.0",
+  "min_supported_build": 1,
+  "force_update": false,
+  "download_url": "/Vybe.apk",
+  "title": "Vybe 1.1.0 Available",
+  "release_notes": [
+    "Smart Sticky navigation bar for quick category switching",
+    "Dedicated hubs for Series, K-Drama, Anime, Pinoy, C-Drama & more",
+    "Instant pop-up free streaming playback",
+    "Performance optimizations & smoother catalog scrolling"
+  ],
+  "file_size": "1.8 MB",
+  "published_at": "2026-12-01T00:00:00Z"
+}

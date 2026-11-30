@@ -409,6 +409,27 @@ export async function getNowPlayingMovies(): Promise<Title[]> {
   return data.results.filter((i) => i.backdrop_path).map((i) => formatTMDBItem(i, 'movie'));
 }
 
+export async function getOnTheAirTV(): Promise<Title[]> {
+  const data = await tmdbFetch<{ results: any[] }>('/tv/on_the_air');
+  return data.results
+    .filter((i) => i.backdrop_path || i.poster_path)
+    .map((i) => formatTMDBItem(i, 'series'));
+}
+
+export async function discoverTMDB(
+  mediaType: 'movie' | 'tv',
+  params: Record<string, string>,
+): Promise<Title[]> {
+  const data = await tmdbFetch<{ results: any[] }>(`/discover/${mediaType}`, {
+    include_adult: 'false',
+    ...params,
+  });
+  const mappedType = mediaType === 'tv' ? 'series' : 'movie';
+  return (data.results || [])
+    .filter((i) => i.backdrop_path || i.poster_path)
+    .map((i) => formatTMDBItem(i, mappedType));
+}
+
 export async function getPopularKDramas(page = 1): Promise<Title[]> {
   const data = await tmdbFetch<{ results: any[] }>('/discover/tv', {
     with_original_language: 'ko',

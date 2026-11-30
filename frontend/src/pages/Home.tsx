@@ -1,28 +1,28 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useCatalog } from '../contexts/CatalogContext';
 import { useLibrary } from '../contexts/ProfileContext';
 import { HeroBanner } from '../components/HeroBanner';
+import { Banner } from '../components/Banner';
+import { CategoryNav } from '../components/CategoryNav';
 import { MovieCarousel } from '../components/MovieCarousel';
 import { TopTenCarousel } from '../components/TopTenCarousel';
+import { CuratedRowsFeed } from '../components/CuratedRowsFeed';
 import { getTodayHoliday, byHoliday, fetchLiveHolidayTitles } from '../services/holidayService';
+import { dedupeRowAgainstSeen } from '../services/curatedRowsService';
 import type { Title } from '../types';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
-import { MoodBar, type MoodType, filterTitlesByMood, MOODS } from '../components/MoodBar';
 import {
   featured,
   trending,
   popular,
   topTen,
   newReleases,
-  byGenre,
   recommended,
-  sortBy,
 } from '../services/catalogService';
 
 export function Home() {
   const { titles, loading, registerTitles, getTitle } = useCatalog();
   const { progress, myList, likes } = useLibrary();
-  const [selectedMood, setSelectedMood] = useState<MoodType>('all');
   const [liveHolidayTitles, setLiveHolidayTitles] = useState<Title[]>([]);
 
   // Dynamic holiday detection and matching (e.g. Halloween, Christmas, etc.)
@@ -41,27 +41,10 @@ export function Home() {
     };
   }, [currentHoliday, registerTitles]);
 
-  // Mood filtering (memoized) - hooks must ALWAYS be called in the exact same order
-  const moodTitles = useMemo(() => filterTitlesByMood(titles, selectedMood), [titles, selectedMood]);
-  const activeMoodConfig = useMemo(() => MOODS.find((m) => m.id === selectedMood), [selectedMood]);
-
-  // Filtered mood sets (memoized)
-  const moodTopPicks = useMemo(() => [...moodTitles].sort(sortBy.rating).slice(0, 18), [moodTitles]);
-  const moodTrending = useMemo(() => [...moodTitles].sort(sortBy.trend).slice(0, 18), [moodTitles]);
-  const moodNewest = useMemo(() => [...moodTitles].sort(sortBy.newest).slice(0, 18), [moodTitles]);
-  const moodMovies = useMemo(() => moodTitles.filter((t) => t.type === 'movie').slice(0, 18), [moodTitles]);
-  const moodSeries = useMemo(() => moodTitles.filter((t) => t.type === 'series').slice(0, 18), [moodTitles]);
-
   // Standard Default Catalog (memoized)
   const featuredTitles = useMemo(() => featured(titles, undefined, 5), [titles]);
   const trendingTitles = useMemo(() => trending(titles), [titles]);
-  const popularTitles = useMemo(() => popular(titles), [titles]);
   const top10Titles = useMemo(() => topTen(titles), [titles]);
-  const newReleaseTitles = useMemo(() => newReleases(titles), [titles]);
-  const actionTitles = useMemo(() => byGenre(titles, 'Action'), [titles]);
-  const comedyTitles = useMemo(() => byGenre(titles, 'Comedy'), [titles]);
-  const animeTitles = useMemo(() => byGenre(titles, 'Anime'), [titles]);
-  const docTitles = useMemo(() => byGenre(titles, 'Documentary'), [titles]);
 
   // Holiday titles: merge live fetched holiday titles with local catalog matches (memoized)
   const holidayTitles = useMemo(() => {
@@ -102,9 +85,24 @@ export function Home() {
     return titles.filter((t) => listSet.has(t.id) || likeSet.has(t.id));
   }, [titles, myList, likes]);
 
-  const recommendedTitles = useMemo(() => {
-    return recommended(titles, preferred);
-  }, [titles, preferred]);
+  // Cross-row deduplicated top rows so users see fresh posters as they scroll
+  const { recommendedTitles, popularTitles, newReleaseTitles, initialSeenIds } = useMemo(() => {
+    const seen = new Set<string>();
+    for (const t of [...trendingTitles, ...top10Titles, ...holidayTitles]) {
+      if (t?.id) seen.add(t.id);
+    }
+
+    const rec = dedupeRowAgainstSeen(recommended(titles, preferred), seen, 6, 18);
+    const pop = dedupeRowAgainstSeen(popular(titles), seen, 6, 18);
+    const fresh = dedupeRowAgainstSeen(newReleases(titles), seen, 6, 18);
+
+    return {
+      recommendedTitles: rec,
+      popularTitles: pop,
+      newReleaseTitles: fresh,
+      initialSeenIds: Array.from(seen),
+    };
+  }, [titles, preferred, trendingTitles, top10Titles, holidayTitles]);
 
   // My List (memoized with strict id de-duplication)
   const myListTitles = useMemo(() => {
@@ -137,118 +135,64 @@ export function Home() {
     <div className="page">
       <HeroBanner titles={featuredTitles} />
 
-      <div style={{ marginTop: '-4vw', position: 'relative', zIndex: 3 }}>
-        {/* The Vybe Mood Switcher */}
-        <MoodBar
-          selectedMood={selectedMood}
-          onSelectMood={setSelectedMood}
-          filteredCount={selectedMood !== 'all' ? moodTitles.length : undefined}
-        />
+      <Banner />
 
-        {selectedMood === 'all' ? (
-          <>
-            {/* Continue Watching */}
-            {continueWatchingTitles.length > 0 && (
-              <MovieCarousel
-                title="Continue Watching"
-                titles={continueWatchingTitles}
-                isContinueWatching
-              />
-            )}
+      <CategoryNav />
 
-            {/* Trending Now */}
-            <MovieCarousel title="Trending Now" titles={trendingTitles} />
-
-            {/* Top 10 Today */}
-            <TopTenCarousel title="Top 10 Today" titles={top10Titles} />
-
-            {/* Dynamic Holiday Row - e.g. "Because it's Halloween" - hidden if no holiday today */}
-            {currentHoliday && holidayTitles.length > 0 && (
-              <MovieCarousel
-                title={`Because it's ${currentHoliday.name}`}
-                titles={holidayTitles}
-              />
-            )}
-
-            {/* Recommended For You */}
-            {recommendedTitles.length > 0 && (
-              <MovieCarousel title="Recommended for You" titles={recommendedTitles} />
-            )}
-
-            {/* Popular on Vybe */}
-            <MovieCarousel title="Popular on Vybe" titles={popularTitles} />
-
-            {/* Because You Watched */}
-            {seedTitle && (
-              <MovieCarousel
-                title={`Because you watched ${seedTitle.name}`}
-                titles={titles.filter(
-                  (t) =>
-                    t.id !== seedTitle.id &&
-                    t.genres.some((g: string) => seedTitle.genres.includes(g))
-                )}
-              />
-            )}
-
-            {/* My List */}
-            {myListTitles.length > 0 && (
-              <MovieCarousel title="My List" titles={myListTitles} />
-            )}
-
-            {/* New Releases */}
-            <MovieCarousel title="New Releases" titles={newReleaseTitles} />
-
-            {/* Genre Rows */}
-            <MovieCarousel title="Action & Adventure" titles={actionTitles} />
-            <MovieCarousel title="Comedies" titles={comedyTitles} />
-            <MovieCarousel title="Anime Series" titles={animeTitles} isPoster />
-            <MovieCarousel title="Documentaries" titles={docTitles} />
-          </>
-        ) : (
-          <div style={{ animation: 'fade-in 300ms var(--ease) both' }}>
-            {moodTitles.length === 0 ? (
-              <div className="empty">
-                <h2>No titles found for this vybe</h2>
-                <p>Try selecting another mood or reset to all vybes.</p>
-                <button
-                  type="button"
-                  className="btn btn--red"
-                  onClick={() => setSelectedMood('all')}
-                  style={{ marginTop: '1rem' }}
-                >
-                  Reset to All Vybes
-                </button>
-              </div>
-            ) : (
-              <>
-                <MovieCarousel
-                  title={`Top ${activeMoodConfig?.name} Picks`}
-                  titles={moodTopPicks}
-                />
-                <MovieCarousel
-                  title={`Trending in ${activeMoodConfig?.name}`}
-                  titles={moodTrending}
-                />
-                {moodMovies.length > 0 && (
-                  <MovieCarousel
-                    title={`${activeMoodConfig?.name} Movies`}
-                    titles={moodMovies}
-                  />
-                )}
-                {moodSeries.length > 0 && (
-                  <MovieCarousel
-                    title={`${activeMoodConfig?.name} Series & Shows`}
-                    titles={moodSeries}
-                  />
-                )}
-                <MovieCarousel
-                  title={`New & Fresh in ${activeMoodConfig?.name}`}
-                  titles={moodNewest}
-                />
-              </>
-            )}
-          </div>
+      <div style={{ position: 'relative', zIndex: 3 }}>
+        {/* Continue Watching */}
+        {continueWatchingTitles.length > 0 && (
+          <MovieCarousel
+            title="Continue Watching"
+            titles={continueWatchingTitles}
+            isContinueWatching
+          />
         )}
+
+        {/* Trending Now */}
+        <MovieCarousel title="Trending Now" titles={trendingTitles} />
+
+        {/* Top 10 Today */}
+        <TopTenCarousel title="Top 10 Today" titles={top10Titles} />
+
+        {/* Dynamic Holiday Row - e.g. "Because it's Halloween" - hidden if no holiday today */}
+        {currentHoliday && holidayTitles.length > 0 && (
+          <MovieCarousel
+            title={`Because it's ${currentHoliday.name}`}
+            titles={holidayTitles}
+          />
+        )}
+
+        {/* Recommended For You */}
+        {recommendedTitles.length > 0 && (
+          <MovieCarousel title="Recommended for You" titles={recommendedTitles} />
+        )}
+
+        {/* Popular on Vybe */}
+        <MovieCarousel title="Popular on Vybe" titles={popularTitles} />
+
+        {/* Because You Watched */}
+        {seedTitle && (
+          <MovieCarousel
+            title={`Because you watched ${seedTitle.name}`}
+            titles={titles.filter(
+              (t) =>
+                t.id !== seedTitle.id &&
+                t.genres.some((g: string) => seedTitle.genres.includes(g))
+            )}
+          />
+        )}
+
+        {/* My List */}
+        {myListTitles.length > 0 && (
+          <MovieCarousel title="My List" titles={myListTitles} />
+        )}
+
+        {/* New Releases */}
+        <MovieCarousel title="New Releases" titles={newReleaseTitles} />
+
+        {/* Lazy-Loaded Curated Categories (Global Chat, Time-of-Day, K-Drama, Hidden Gems, Genres & More) */}
+        <CuratedRowsFeed scope="home" initialSeenIds={initialSeenIds} />
       </div>
     </div>
   );

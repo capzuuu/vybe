@@ -111,48 +111,6 @@
   color: var(--c-text-3);
 }
 
-/* ── Minimalist Inline Donation: "Do you like the app? Donate (G))" ─── */
-
-.footer__donate-simple-wrapper {
-  margin-bottom: 1.5rem;
-  display: flex;
-  align-items: center;
-}
-
-.footer__donate-simple {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  background: transparent;
-  border: none;
-  padding: 0.25rem 0;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 0.85rem;
-  color: var(--c-text-3, #808080);
-  transition: color var(--dur-fast);
-}
-
-.footer__donate-simple:hover {
-  color: #ffffff;
-}
-
-.footer__donate-simple:hover .footer__donate-simple-text {
-  text-decoration: underline;
-}
-
-.footer__donate-simple:hover .footer__gcash-inline-logo {
-  transform: scale(1.15);
-}
-
-.footer__gcash-inline-logo {
-  height: 20px;
-  width: auto;
-  display: inline-block;
-  vertical-align: middle;
-  transition: transform var(--dur-fast);
-}
-
 /* ── Mobile Responsive Footer Centering ──────────────────────────────── */
 
 @media (max-width: 768px) {
@@ -210,24 +168,6 @@
     width: 100%;
   }
 
-  .footer__donate-simple-wrapper {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    text-align: center;
-  }
-
-  .footer__donate-simple {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    margin: 0 auto;
-  }
-
   .footer__service {
     display: flex;
     justify-content: center;
@@ -257,148 +197,6 @@
     gap: 0.85rem 0.5rem;
     max-width: 100%;
   }
-}
-
-/* ── Compact Donate Modal (Exact match to reference) ─────────────────── */
-
-.donate-compact-modal {
-  background: #18181a;
-  color: var(--c-text);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  width: min(92vw, 380px);
-  padding: 1.5rem 1.5rem 1.25rem;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  position: relative;
-  box-sizing: border-box;
-  animation: footerPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.donate-compact-modal__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  margin-bottom: 0.85rem;
-}
-
-.donate-compact-modal__title {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.01em;
-}
-
-.donate-compact-modal__gcash-logo {
-  height: 24px;
-  width: auto;
-  display: block;
-}
-
-.donate-compact-modal__close {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #27272a;
-  border: none;
-  color: #a1a1aa;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  padding: 0;
-}
-
-.donate-compact-modal__close:hover {
-  background: #3f3f46;
-  color: #ffffff;
-  transform: scale(1.05);
-}
-
-.donate-compact-modal__desc {
-  font-size: 0.825rem;
-  line-height: 1.45;
-  color: #9ca3af;
-  margin: 0 auto 1.15rem;
-  max-width: 310px;
-}
-
-.donate-compact-modal__qr-card {
-  background: #ffffff;
-  padding: 12px;
-  border-radius: 16px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  margin-bottom: 0.9rem;
-}
-
-.donate-compact-modal__qr-image {
-  width: min(65vw, 240px);
-  height: min(65vw, 240px);
-  object-fit: contain;
-  border-radius: 8px;
-  display: block;
-}
-
-.donate-compact-modal__thanks {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  color: #007CFF;
-  font-weight: 600;
-  font-size: 0.85rem;
-  margin-bottom: 1rem;
-}
-
-.donate-compact-modal__heart {
-  flex-shrink: 0;
-}
-
-.donate-compact-modal__divider {
-  width: 100%;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.08);
-  margin-bottom: 0.95rem;
-}
-
-.donate-compact-modal__socials {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.65rem;
-}
-
-.donate-compact-modal__social-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: #27272a;
-  border: none;
-  color: #a1a1aa;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  transition: all 0.2s ease;
-  padding: 0;
-}
-
-.donate-compact-modal__social-btn:hover {
-  background: #3f3f46;
-  color: #ffffff;
-  transform: translateY(-1px);
 }
 
 /* ── Interactive Footer Modals ───────────────────────────────────────── */
@@ -718,4 +516,16 @@ input:disabled + .cookie-slider {
 .contact-card__value {
   font-size: 0.8rem;
   color: var(--c-text-3);
+}
+
+/* ── Hide Footer completely inside native APK / Capacitor ──────────── */
+body.is-capacitor .footer,
+body.is-native .footer,
+html.is-capacitor .footer,
+html.is-native .footer,
+.is-capacitor footer,
+.is-native footer,
+body.is-capacitor .netflix-auth__footer,
+body.is-native .netflix-auth__footer {
+  display: none !important;
 }

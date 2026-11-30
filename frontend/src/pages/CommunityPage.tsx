@@ -652,7 +652,7 @@ export function CommunityPage() {
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
             >
               <Tv size={16} />
-              <span>Browse TV Shows to Debate</span>
+              <span>Browse Series to Debate</span>
             </button>
           </div>
 

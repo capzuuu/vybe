@@ -1,11 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useCatalog } from '../contexts/CatalogContext';
 import { HeroBanner } from '../components/HeroBanner';
+import { Banner } from '../components/Banner';
+import { CategoryNav } from '../components/CategoryNav';
 import { MovieCarousel } from '../components/MovieCarousel';
 import { TopTenCarousel } from '../components/TopTenCarousel';
-import { MovieCard } from '../components/MovieCard';
-import { GenreSelector } from '../components/ui/GenreSelector';
+import { CuratedRowsFeed } from '../components/CuratedRowsFeed';
 import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
+import { dedupeRowAgainstSeen } from '../services/curatedRowsService';
 import {
   getPopularKDramas,
   getTopRatedKDramas,
@@ -17,12 +19,8 @@ import {
 } from '../services/catalogService';
 import type { Title } from '../types';
 
-const KDRAMA_CATEGORIES = ['All', 'Romance', 'Thriller & Crime', 'Korean Movies', 'Top Rated'];
-
 export function KDrama() {
   const { registerTitles } = useCatalog();
-  const [selectedGenre, setSelectedGenre] = useState('All');
-  const [viewMode, setViewMode] = useState<'rows' | 'grid'>('rows');
   const [loading, setLoading] = useState(true);
 
   // Category streams
@@ -71,92 +69,76 @@ export function KDrama() {
     };
   }, [registerTitles]);
 
-  // Memoized lists (Hooks must be called unconditionally on EVERY render)
-  const allKDramas = useMemo(() => {
-    const seen = new Set<string>();
-    const list: Title[] = [];
-    for (const t of [...popularDramas, ...romanceDramas, ...thrillerDramas, ...topRatedDramas, ...koreanMovies]) {
-      if (t?.id && !seen.has(t.id)) {
-        seen.add(t.id);
-        list.push(t);
-      }
-    }
-    return list;
-  }, [popularDramas, romanceDramas, thrillerDramas, topRatedDramas, koreanMovies]);
-
+  // Memoized lists with cross-row deduplication (Hooks must be called unconditionally on EVERY render)
   const featuredDramas = useMemo(() => featured(popularDramas, 'series', 3), [popularDramas]);
   const trendingDramas = useMemo(() => [...popularDramas].sort(sortBy.trend).slice(0, 18), [popularDramas]);
   const top10Dramas = useMemo(() => topRatedDramas.slice(0, 10), [topRatedDramas]);
-  const romanticRows = useMemo(() => romanceDramas.slice(0, 18), [romanceDramas]);
-  const thrillerRows = useMemo(() => thrillerDramas.slice(0, 18), [thrillerDramas]);
-  const movieRows = useMemo(() => koreanMovies.slice(0, 18), [koreanMovies]);
 
-  const filteredTitles = useMemo(() => {
-    if (selectedGenre === 'Romance') return romanceDramas;
-    if (selectedGenre === 'Thriller & Crime') return thrillerDramas;
-    if (selectedGenre === 'Korean Movies') return koreanMovies;
-    if (selectedGenre === 'Top Rated') return topRatedDramas;
-    return allKDramas;
-  }, [selectedGenre, romanceDramas, thrillerDramas, koreanMovies, topRatedDramas, allKDramas]);
+  const { romanticRows, thrillerRows, movieRows, initialSeenIds } = useMemo(() => {
+    const seen = new Set<string>();
+    for (const t of [...trendingDramas, ...top10Dramas]) {
+      if (t?.id) seen.add(t.id);
+    }
+
+    const rom = dedupeRowAgainstSeen(romanceDramas, seen, 6, 18);
+    const thr = dedupeRowAgainstSeen(thrillerDramas, seen, 6, 18);
+    const mov = dedupeRowAgainstSeen(koreanMovies, seen, 6, 18);
+
+    return {
+      romanticRows: rom,
+      thrillerRows: thr,
+      movieRows: mov,
+      initialSeenIds: Array.from(seen),
+    };
+  }, [trendingDramas, top10Dramas, romanceDramas, thrillerDramas, koreanMovies]);
+
+  const hasContent =
+    popularDramas.length > 0 ||
+    topRatedDramas.length > 0 ||
+    romanceDramas.length > 0 ||
+    thrillerDramas.length > 0 ||
+    koreanMovies.length > 0;
 
   if (loading) {
     return (
-      <div className="page page--padded">
+      <div className="page">
         <LoadingSkeleton type="hero" />
         <LoadingSkeleton type="row" />
       </div>
     );
   }
 
-  const showHero = viewMode === 'rows' && selectedGenre === 'All' && featuredDramas.length > 0;
-
   return (
     <div className="page">
-      {/* Top spacer matching fixed navigation height */}
-      <div className="category-header-spacer" />
+      {featuredDramas.length > 0 ? (
+        <HeroBanner titles={featuredDramas} />
+      ) : (
+        <div style={{ height: 'var(--nav-h)' }} />
+      )}
 
-      {/* Modern sticky category subheader */}
-      <GenreSelector
-        title="K-Drama"
-        genres={KDRAMA_CATEGORIES}
-        selectedGenre={selectedGenre}
-        onSelectGenre={setSelectedGenre}
-        viewMode={viewMode}
-        onToggleViewMode={setViewMode}
-        hasHero={showHero}
-      />
+      <Banner />
 
-      {showHero ? (
-        <>
-          <div className="category-hero-wrapper">
-            <HeroBanner titles={featuredDramas} />
+      <CategoryNav />
+
+      <div style={{ position: 'relative', zIndex: 3 }}>
+        {!hasContent ? (
+          <div className="empty">
+            <h2>No Korean Titles found</h2>
+            <p>There are no titles available right now.</p>
           </div>
-
-          <div style={{ marginTop: '-4vw', position: 'relative', zIndex: 3 }}>
+        ) : (
+          <>
             <MovieCarousel title="Trending K-Dramas" titles={trendingDramas} />
             <TopTenCarousel title="Top 10 K-Dramas Today" titles={top10Dramas} />
             <MovieCarousel title="Heart-Fluttering Romance" titles={romanticRows} />
             <MovieCarousel title="Thrilling & Suspenseful Dramas" titles={thrillerRows} />
             <MovieCarousel title="Acclaimed Korean Cinema" titles={movieRows} />
-            <MovieCarousel title="Fan-Favorite Masterpieces" titles={popularDramas.slice(5, 23)} />
-          </div>
-        </>
-      ) : (
-        <div className="category-grid-content">
-          {filteredTitles.length === 0 ? (
-            <div className="empty">
-              <h2>No Korean Titles found</h2>
-              <p>There are no titles available in this category right now.</p>
-            </div>
-          ) : (
-            <div className="skeleton-grid">
-              {filteredTitles.map((item) => (
-                <MovieCard key={item.id} title={item} />
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+
+            {/* Lazy-Loaded Curated K-Drama & Korean Cinema Categories */}
+            <CuratedRowsFeed scope="kdrama" initialSeenIds={initialSeenIds} />
+          </>
+        )}
+      </div>
     </div>
   );
 }

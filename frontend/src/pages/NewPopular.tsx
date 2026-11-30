@@ -52,7 +52,7 @@ export function NewPopular() {
               </div>
 
               <div className="new-timeline-card-wrapper">
-                <MovieCard title={item} />
+                <MovieCard title={item} forceLandscape />
                 <div className="new-timeline-details">
                   <div className="new-timeline-tagline">{item.tagline}</div>
                   <p className="new-timeline-synopsis">{item.synopsis}</p>
