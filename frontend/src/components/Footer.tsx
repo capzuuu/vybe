@@ -1,12 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Capacitor } from '@capacitor/core';
 import { isNativePlatform } from '../utils/platform';
 import { useToast } from '../contexts/ToastContext';
 import { useLockBodyScroll } from '../hooks';
+import { Banner } from './Banner';
 import { trackApkDownload } from '../services/realtimeMonitorService';
-import gcashLogo from '../assets/gcash-logo.svg';
-import gcashQr from '../assets/gcash-qr.jpg';
 import {
   Volume2,
   Gift,

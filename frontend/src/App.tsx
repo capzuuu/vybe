@@ -1,6 +1,5 @@
 import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { Capacitor } from '@capacitor/core';
 import { isNativePlatform, isDevUpdateTesting } from './utils/platform';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ProfileProvider } from './contexts/ProfileContext';
@@ -99,6 +98,18 @@ const AppDownloadPrompt = isNativePlatform()
       import('./components/AppDownloadPrompt').then((m) => ({ default: m.AppDownloadPrompt })),
     );
 
+// APK-only In-App Update Modal: code-split & strictly loaded for Capacitor native APK
+const UpdateModal =
+  isNativePlatform() || isDevUpdateTesting()
+    ? lazyWithRetry(() =>
+        import('./components/UpdateModal').then((m) => ({ default: m.UpdateModal })),
+      )
+    : null;
+
+const GlobalChat = lazyWithRetry(() =>
+  import('./components/GlobalChat').then((m) => ({ default: m.GlobalChat })),
+);
+
 function RouteScopedDownloadPrompt() {
   const location = useLocation();
   if (!AppDownloadPrompt || location.pathname.startsWith('/admin')) {
@@ -107,6 +118,18 @@ function RouteScopedDownloadPrompt() {
   return (
     <Suspense fallback={null}>
       <AppDownloadPrompt />
+    </Suspense>
+  );
+}
+
+function RouteScopedGlobalChat() {
+  const location = useLocation();
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
+  return (
+    <Suspense fallback={null}>
+      <GlobalChat />
     </Suspense>
   );
 }
@@ -216,6 +239,11 @@ export default function App() {
               <ToastProvider>
                 <NetworkStatusMonitor />
                 <ActivityTracker />
+                {UpdateModal && (
+                  <Suspense fallback={null}>
+                    <UpdateModal />
+                  </Suspense>
+                )}
                 <CommunityProvider>
                   <UIProvider>
                   <Routes>
@@ -403,6 +431,7 @@ export default function App() {
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
                   <RouteScopedDownloadPrompt />
+                  <RouteScopedGlobalChat />
                 </UIProvider>
               </CommunityProvider>
             </ToastProvider>

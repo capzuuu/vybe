@@ -20,6 +20,7 @@ import { useCatalog } from '../contexts/CatalogContext';
 import { useLibrary } from '../contexts/ProfileContext';
 import { getVidlinkUrl } from '../utils/tmdb';
 import { fetchTitleById } from '../services/tmdbService';
+import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import { reportWatchingActivity, clearWatchingActivity } from '../services/realtimeMonitorService';
 import type { Episode, Season, Title } from '../types';
 import './watch.css';
