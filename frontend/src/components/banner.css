@@ -1,0 +1,581 @@
+/* ── Standalone Donation Carousel Banner (GCash + PayPal) ── */
+
+.gcash-banner-wrap {
+  padding: 0 var(--gutter);
+  margin: 0.9rem 0 clamp(1.1rem, 2vw, 1.75rem);
+  position: relative;
+  z-index: 3;
+}
+
+.gcash-banner-wrap--footer {
+  padding: 0;
+  margin: 0 0 1.5rem;
+  width: 100%;
+  max-width: 560px;
+}
+
+.gcash-banner-carousel {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+}
+
+.gcash-banner-track {
+  display: flex;
+  width: 100%;
+  will-change: transform;
+}
+
+.gcash-banner-track--animated {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gcash-banner-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+}
+
+.gcash-banner {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  text-align: left;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 14px;
+  padding: 0.85rem 1.1rem;
+  transition: filter var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.gcash-banner--gcash {
+  background: #1972f9;
+}
+
+.gcash-banner--paypal {
+  background: #003087;
+}
+
+.gcash-banner--apk {
+  background: #e50914;
+}
+
+.gcash-banner:hover {
+  filter: brightness(1.06);
+}
+
+.gcash-banner:active {
+  transform: scale(0.992);
+}
+
+.gcash-banner__badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+}
+
+.gcash-banner__badge--apk {
+  background: #151515;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.gcash-banner__logo {
+  width: 27px;
+  height: 27px;
+  object-fit: contain;
+}
+
+.gcash-banner__logo--apk {
+  width: 31px;
+  height: 31px;
+}
+
+.gcash-banner__copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.gcash-banner__title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gcash-banner__subtitle {
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gcash-banner__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.58rem 1.1rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1972f9;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.gcash-banner--paypal .gcash-banner__cta {
+  color: #003087;
+}
+
+.gcash-banner--apk .gcash-banner__cta {
+  color: #e50914;
+}
+
+.gcash-banner:hover .gcash-banner__cta {
+  background: #f0f7ff;
+}
+
+.gcash-banner--apk:hover .gcash-banner__cta {
+  background: #fff1f2;
+}
+
+.gcash-banner:active .gcash-banner__cta {
+  transform: scale(0.96);
+}
+
+.gcash-banner-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 0.45rem;
+}
+
+.gcash-banner-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: width 220ms var(--ease), background-color 220ms var(--ease);
+}
+
+.gcash-banner-dot--active {
+  width: 20px;
+  background: #1972f9;
+}
+
+.gcash-banner-dot--paypal {
+  background: #003087;
+}
+
+.gcash-banner-dot--apk {
+  background: #e50914;
+}
+
+/* ── Dual GCash + PayPal QR Donation Modal ───────────────── */
+
+.donate-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--z-modal, 300);
+  padding: 1rem;
+  animation: fade-in 180ms var(--ease) both;
+}
+
+.donate-modal {
+  background: #161618;
+  color: var(--c-text);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  width: min(94vw, 600px);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 1.35rem 1.4rem 1.2rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: donate-pop 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.donate-modal--zoomed {
+  width: min(92vw, 390px);
+}
+
+@keyframes donate-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.donate-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 0.6rem;
+}
+
+.donate-modal__title {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.donate-modal__brand-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.donate-modal__mini-logo {
+  height: 22px;
+  width: 22px;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 6px;
+  padding: 3px;
+}
+
+.donate-modal__close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #27272a;
+  color: #a1a1aa;
+  display: inline-grid;
+  place-items: center;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.donate-modal__close:hover {
+  background: #3f3f46;
+  color: #ffffff;
+  transform: scale(1.05);
+}
+
+.donate-modal__desc {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #a1a1aa;
+  margin: 0 auto 1.05rem;
+  max-width: 440px;
+}
+
+.donate-modal__grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.donate-modal__grid--single {
+  grid-template-columns: 1fr;
+}
+
+.donate-modal__card {
+  background: #1e1e22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 0.9rem 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.donate-modal__card--gcash.donate-modal__card--active {
+  border-color: rgba(0, 124, 255, 0.65);
+  box-shadow: 0 0 0 1px rgba(0, 124, 255, 0.25);
+}
+
+.donate-modal__card--paypal.donate-modal__card--active {
+  border-color: rgba(0, 112, 224, 0.7);
+  box-shadow: 0 0 0 1px rgba(0, 112, 224, 0.28);
+}
+
+.donate-modal__card-head {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.donate-modal__card-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.donate-modal__card-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.donate-modal__card-name {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.donate-modal__qr-btn {
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease;
+}
+
+.donate-modal__qr-btn:hover {
+  transform: scale(1.02);
+}
+
+.donate-modal__qr-img {
+  width: 100%;
+  max-width: 190px;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  border-radius: 6px;
+  display: block;
+}
+
+.donate-modal__qr-img--zoomed {
+  max-width: min(68vw, 250px);
+}
+
+.donate-modal__card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.donate-modal__save-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.donate-modal__save-btn--gcash {
+  background: rgba(0, 124, 255, 0.16);
+  border: 1px solid rgba(0, 124, 255, 0.38);
+  color: #7cc4ff;
+}
+
+.donate-modal__save-btn--gcash:hover {
+  background: #007cff;
+  border-color: #007cff;
+  color: #ffffff;
+}
+
+.donate-modal__save-btn--paypal {
+  background: rgba(0, 112, 224, 0.18);
+  border: 1px solid rgba(0, 112, 224, 0.45);
+  color: #82c8ff;
+}
+
+.donate-modal__save-btn--paypal:hover {
+  background: #0070e0;
+  border-color: #0070e0;
+  color: #ffffff;
+}
+
+.donate-modal__back-btn {
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e4e4e7;
+}
+
+.donate-modal__back-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+}
+
+.donate-modal__thanks {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  color: #6fbaf7;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+
+/* ── Mobile & Android APK Refinements ────────────────────── */
+
+@media (max-width: 768px) {
+  .gcash-banner-wrap--footer {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 639px) {
+  .gcash-banner-wrap {
+    margin: 0.75rem 0 1.05rem;
+  }
+
+  .gcash-banner-wrap--footer {
+    margin: 0 auto 1.35rem;
+  }
+
+  .gcash-banner-carousel,
+  .gcash-banner {
+    border-radius: 12px;
+  }
+
+  .gcash-banner {
+    padding: 0.72rem 0.85rem;
+    gap: 0.75rem;
+  }
+
+  .gcash-banner__badge {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+  }
+
+  .gcash-banner__logo {
+    width: 23px;
+    height: 23px;
+  }
+
+  .gcash-banner__logo--apk {
+    width: 27px;
+    height: 27px;
+  }
+
+  .gcash-banner__title {
+    font-size: 0.94rem;
+  }
+
+  .gcash-banner__subtitle {
+    font-size: 0.8rem;
+  }
+
+  .gcash-banner__cta {
+    padding: 0.5rem 0.9rem;
+    font-size: 0.82rem;
+    gap: 0.32rem;
+  }
+
+  .donate-modal {
+    padding: 1.1rem 0.9rem 1rem;
+    border-radius: 18px;
+  }
+
+  .donate-modal__desc {
+    font-size: 0.76rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .donate-modal__grid {
+    gap: 0.6rem;
+  }
+
+  .donate-modal__card {
+    padding: 0.65rem 0.5rem 0.7rem;
+    border-radius: 14px;
+    gap: 0.5rem;
+  }
+
+  .donate-modal__card-badge {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+  }
+
+  .donate-modal__card-logo {
+    width: 14px;
+    height: 14px;
+  }
+
+  .donate-modal__card-name {
+    font-size: 0.74rem;
+  }
+
+  .donate-modal__qr-btn {
+    padding: 7px;
+    border-radius: 10px;
+  }
+
+  .donate-modal__save-btn {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .gcash-banner__subtitle {
+    display: none;
+  }
+
+  .donate-modal__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Hide APK banner & download prompts completely inside native APK ── */
+body.is-capacitor .gcash-banner--apk,
+body.is-capacitor .gcash-banner-dot--apk,
+body.is-native .gcash-banner--apk,
+body.is-native .gcash-banner-dot--apk,
+html.is-capacitor .gcash-banner--apk,
+html.is-native .gcash-banner--apk,
+body.is-native .app-prompt-backdrop,
+body.is-capacitor .app-prompt-backdrop {
+  display: none !important;
+}

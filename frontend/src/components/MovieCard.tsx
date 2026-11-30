@@ -12,9 +12,15 @@ interface MovieCardProps {
   title: Title;
   isPoster?: boolean;
   isContinueWatching?: boolean;
+  forceLandscape?: boolean;
 }
 
-function MovieCardComponent({ title, isPoster = false, isContinueWatching = false }: MovieCardProps) {
+function MovieCardComponent({
+  title,
+  isPoster = false,
+  isContinueWatching = false,
+  forceLandscape = false,
+}: MovieCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const { openDetails } = useDetails();
   const { schedulePreview, cancelPreview } = usePreview();
@@ -22,6 +28,10 @@ function MovieCardComponent({ title, isPoster = false, isContinueWatching = fals
   const canHover = useCanHover();
   const isMobile = useIsMobile();
   const playTitle = usePlayTitle();
+
+  const usePosterArt = isPoster || (isMobile && !isContinueWatching && !forceLandscape);
+  const showMobileCaption = isMobile && !isContinueWatching && !forceLandscape;
+  const artSrc = usePosterArt ? (title.poster || title.backdrop) : (title.backdrop || title.poster);
 
   const progress = isContinueWatching ? getProgress(title.id) : undefined;
   const progressPercent = progress ? Math.min(100, Math.round((progress.position / progress.duration) * 100)) : 0;
@@ -55,9 +65,8 @@ function MovieCardComponent({ title, isPoster = false, isContinueWatching = fals
   return (
     <div
       ref={cardRef}
-      className={`movie-card ${isPoster ? 'movie-card--poster' : ''} ${
-        isContinueWatching ? 'movie-card--continue' : ''
-      }`}
+      className={`movie-card ${usePosterArt ? 'movie-card--poster' : ''} ${isContinueWatching ? 'movie-card--continue' : ''
+        }`}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       onClick={handleClick}
@@ -73,14 +82,14 @@ function MovieCardComponent({ title, isPoster = false, isContinueWatching = fals
     >
       <div className="movie-card__art">
         <SmartImage
-          src={isPoster ? title.poster : title.backdrop}
+          src={artSrc}
           alt={title.name}
           fallbackLabel={title.name}
           accent={title.accent}
         />
 
-        {/* Title artwork overlay if backdrop */}
-        {!isPoster && (
+        {/* Title artwork overlay if landscape backdrop */}
+        {!usePosterArt && (
           <div className="movie-card__title-overlay">
             <TitleArt title={title} size="card" />
           </div>
@@ -118,6 +127,17 @@ function MovieCardComponent({ title, isPoster = false, isContinueWatching = fals
           <span className="continue-card__name">{title.name}</span>
           <span className="continue-card__meta">
             {progress ? `${Math.max(1, Math.round((progress.duration - progress.position) / 60))}m left` : 'Resume'}
+          </span>
+        </div>
+      )}
+
+      {showMobileCaption && (
+        <div className="movie-card__caption">
+          <span className="movie-card__caption-title">{title.name}</span>
+          <span className="movie-card__caption-meta">
+            {title.type === 'series' ? 'Series' : 'Movie'}
+            {title.year ? ` · ${title.year}` : ''}
+            {title.rating > 0 ? ` · ★ ${title.rating.toFixed(1)}` : ''}
           </span>
         </div>
       )}

@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Logo } from '../components/ui/TitleArt';
 import { Eye, EyeOff, AlertCircle, CheckCircle2, Lock } from 'lucide-react';
 import { formatAuthError } from '../utils/authErrors';
+import { isNativePlatform } from '../utils/platform';
 import './login.css';
 
 const MAX_ATTEMPTS = 5;
@@ -452,20 +453,22 @@ export function Login() {
         </div>
       </main>
 
-      {/* Netflix Footer */}
-      <footer className="netflix-auth__footer">
-        <div className="netflix-auth__footer-content">
-          <p>Questions? Contact Customer Support (24/7)</p>
-          <ul className="netflix-auth__footer-links">
-            <li><a href="#faq">FAQ</a></li>
-            <li><a href="#help">Help Center</a></li>
-            <li><a href="#terms">Terms of Use</a></li>
-            <li><a href="#privacy">Privacy</a></li>
-            <li><a href="#cookie">Cookie Preferences</a></li>
-            <li><a href="#corporate">Corporate Information</a></li>
-          </ul>
-        </div>
-      </footer>
+      {/* Netflix Footer (Hidden in Native APK) */}
+      {!isNativePlatform() && (
+        <footer className="netflix-auth__footer">
+          <div className="netflix-auth__footer-content">
+            <p>Questions? Contact Customer Support (24/7)</p>
+            <ul className="netflix-auth__footer-links">
+              <li><a href="#faq">FAQ</a></li>
+              <li><a href="#help">Help Center</a></li>
+              <li><a href="#terms">Terms of Use</a></li>
+              <li><a href="#privacy">Privacy</a></li>
+              <li><a href="#cookie">Cookie Preferences</a></li>
+              <li><a href="#corporate">Corporate Information</a></li>
+            </ul>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

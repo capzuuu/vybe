@@ -129,14 +129,14 @@ ul {
 }
 
 @keyframes shimmer {
-  0% { background-position: -150% 0; }
-  100% { background-position: 250% 0; }
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
 }
 
 .skeleton {
-  background: linear-gradient(100deg, #222 30%, #2e2e2e 50%, #222 70%);
+  background: linear-gradient(90deg, #1b1b1b 0%, #282828 35%, #383838 50%, #282828 65%, #1b1b1b 100%);
   background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  animation: shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   border-radius: var(--radius-sm);
 }
 

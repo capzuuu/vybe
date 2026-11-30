@@ -96,7 +96,7 @@ export function SearchPage() {
           <div className="empty__icon">
             <Search size={40} />
           </div>
-          <h2>Search Movies, TV Shows & People</h2>
+          <h2>Search Movies, Series & People</h2>
           <p>Find any movie or TV series on TMDB to stream instantly with vidsrc.</p>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center', maxWidth: '500px', marginTop: '1rem' }}>
             {popularKeywords.map((kw) => (

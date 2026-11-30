@@ -53,7 +53,7 @@
   display: none;
 }
 
-.carousel-row__track > * {
+.carousel-row__track>* {
   scroll-snap-align: start;
 }
 
@@ -171,3 +171,23 @@
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
 }
 
+@media (max-width: 639px) {
+  .top-ten-track {
+    gap: 10px;
+  }
+
+  .top-ten-card {
+    flex: 0 0 clamp(168px, 44vw, 195px);
+    height: clamp(178px, 46vw, 210px);
+  }
+
+  .top-ten-card__number {
+    left: -10%;
+    width: 56%;
+  }
+
+  .top-ten-card__art {
+    width: 64%;
+    border-radius: 6px;
+  }
+}

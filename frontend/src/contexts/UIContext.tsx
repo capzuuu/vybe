@@ -29,6 +29,19 @@ interface PreviewValue {
 
 const PreviewContext = createContext<PreviewValue | null>(null);
 
+// ── Donate modal ────────────────────────────────────────────────────
+
+export type DonateMethod = 'gcash' | 'paypal';
+
+interface DonateValue {
+  donateOpen: boolean;
+  donateMethod: DonateMethod;
+  openDonate: (method?: DonateMethod) => void;
+  closeDonate: () => void;
+}
+
+const DonateContext = createContext<DonateValue | null>(null);
+
 const OPEN_DELAY = 480;
 
 export function UIProvider({ children }: { children: ReactNode }) {
@@ -36,6 +49,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const [detailsId, setDetailsId] = useState<string | null>(null);
   const [detailsTitle, setDetailsTitle] = useState<Title | null>(null);
   const [preview, setPreview] = useState<PreviewState | null>(null);
+  const [donateOpen, setDonateOpen] = useState(false);
+  const [donateMethod, setDonateMethod] = useState<DonateMethod>('gcash');
   const timer = useRef<number>();
 
   const cancelPreview = useCallback(() => window.clearTimeout(timer.current), []);
@@ -66,10 +81,24 @@ export function UIProvider({ children }: { children: ReactNode }) {
     setDetailsTitle(null);
   }, []);
 
+  const openDonate = useCallback(
+    (method: DonateMethod = 'gcash') => {
+      closePreview();
+      setDonateMethod(method);
+      setDonateOpen(true);
+    },
+    [closePreview],
+  );
+
+  const closeDonate = useCallback(() => {
+    setDonateOpen(false);
+  }, []);
+
   // Reset transient UI on navigation.
   useEffect(() => {
     setDetailsId(null);
     setDetailsTitle(null);
+    setDonateOpen(false);
     closePreview();
   }, [location.pathname, closePreview]);
 
@@ -95,9 +124,16 @@ export function UIProvider({ children }: { children: ReactNode }) {
     [preview, schedulePreview, cancelPreview, closePreview],
   );
 
+  const donateValue = useMemo(
+    () => ({ donateOpen, donateMethod, openDonate, closeDonate }),
+    [donateOpen, donateMethod, openDonate, closeDonate],
+  );
+
   return (
     <DetailsContext.Provider value={detailsValue}>
-      <PreviewContext.Provider value={previewValue}>{children}</PreviewContext.Provider>
+      <PreviewContext.Provider value={previewValue}>
+        <DonateContext.Provider value={donateValue}>{children}</DonateContext.Provider>
+      </PreviewContext.Provider>
     </DetailsContext.Provider>
   );
 }
@@ -111,5 +147,11 @@ export function useDetails(): DetailsValue {
 export function usePreview(): PreviewValue {
   const ctx = useContext(PreviewContext);
   if (!ctx) throw new Error('usePreview must be used within UIProvider');
+  return ctx;
+}
+
+export function useDonate(): DonateValue {
+  const ctx = useContext(DonateContext);
+  if (!ctx) throw new Error('useDonate must be used within UIProvider');
   return ctx;
 }

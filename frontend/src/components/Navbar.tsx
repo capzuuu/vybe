@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
-import { Search, Bell, X, ChevronDown, Check, Flame, Edit3, User, HelpCircle, LogOut, Tv, Film, Settings, Users, Heart, Menu, House, Download } from 'lucide-react';
+import { isNativePlatform } from '../utils/platform';
+import { Search, Bell, X, ChevronDown, Check, Flame, Edit3, User, HelpCircle, LogOut, Settings, Users, House, Globe, Download } from 'lucide-react';
 import { useProfiles } from '../contexts/ProfileContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useCatalog } from '../contexts/CatalogContext';
@@ -10,12 +11,34 @@ import { useScrolled, useOnClickOutside } from '../hooks';
 import { ProfileAvatar } from './ui/ProfileAvatar';
 import { Logo } from './ui/TitleArt';
 import { SmartImage } from './ui/SmartImage';
-import { RadialMenu } from './RadialMenu';
 import { usePlayTitle } from '../hooks';
 import './navbar.css';
 
+const DESKTOP_MORE_CATEGORIES = [
+  { to: '/pinoy', label: 'Pinoy' },
+  { to: '/cdrama', label: 'C-Drama' },
+  { to: '/horror', label: 'Horror' },
+  { to: '/kids', label: 'Kids' },
+  { to: '/docs', label: 'Docs' },
+  { to: '/my-list', label: 'My List' },
+] as const;
+
+const HOME_SECTION_PATHS = new Set([
+  '/',
+  '/tv',
+  '/movies',
+  '/kdrama',
+  '/anime',
+  '/pinoy',
+  '/cdrama',
+  '/horror',
+  '/kids',
+  '/docs',
+  '/my-list',
+]);
+
 export function Navbar() {
-  const isNativeApp = Capacitor.isNativePlatform();
+  const isNativeApp = isNativePlatform();
   const { profiles, activeProfile, selectProfile, signOut } = useProfiles();
   const { isAuthenticated, signOut: authSignOut } = useAuth();
   const { titles } = useCatalog();
@@ -41,31 +64,16 @@ export function Navbar() {
   const profileRef = useRef<HTMLDivElement>(null);
   useOnClickOutside(profileRef, () => setProfileOpen(false), profileOpen);
 
-  // Mobile Radial Menu for More options
-  const [moreOpen, setMoreOpen] = useState(false);
-  const bottomNavRef = useRef<HTMLElement>(null);
+  // Desktop More Categories dropdown state
+  const [moreCatOpen, setMoreCatOpen] = useState(false);
+  const moreCatRef = useRef<HTMLLIElement>(null);
+  useOnClickOutside(moreCatRef, () => setMoreCatOpen(false), moreCatOpen);
 
-  // Close radial menu when clicking or tapping outside the mobile navbar
-  useEffect(() => {
-    if (!moreOpen) return;
-    const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
-      if (bottomNavRef.current && !bottomNavRef.current.contains(e.target as Node)) {
-        setMoreOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('touchstart', handleOutsideClick, { passive: true });
-    return () => {
-      document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('touchstart', handleOutsideClick);
-    };
-  }, [moreOpen]);
-
-  // Close dropdowns & menus on route change
+  // Close dropdowns on route change
   useEffect(() => {
     setNotificationsOpen(false);
     setProfileOpen(false);
-    setMoreOpen(false);
+    setMoreCatOpen(false);
   }, [location.pathname]);
 
   // Keep search input synced with url when on /search
@@ -116,6 +124,11 @@ export function Navbar() {
     .filter((t) => t.recentlyAdded || t.newEpisodes)
     .slice(0, 4);
 
+  const isMobileHomeSection = HOME_SECTION_PATHS.has(location.pathname);
+  const isMoreCategoryActive = DESKTOP_MORE_CATEGORIES.some(
+    (item) => location.pathname === item.to,
+  );
+
   return (
     <>
       <header className={`navbar ${isScrolled ? 'navbar--scrolled' : ''}`}>
@@ -127,25 +140,70 @@ export function Navbar() {
           <nav className="navbar__nav" aria-label="Main Navigation">
             <ul className="navbar__links">
               <li>
-                <NavLink to="/" end className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
+                <NavLink
+                  to="/"
+                  end
+                  className={({ isActive }) =>
+                    `navbar__link ${isActive || (isNativeApp && isMobileHomeSection) ? 'active' : ''}`
+                  }
+                >
                   Home
                 </NavLink>
               </li>
-              <li>
-                <NavLink to="/tv" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
-                  TV Shows
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/movies" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
-                  Movies
-                </NavLink>
-              </li>
-              <li>
-                <NavLink to="/kdrama" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
-                  K-Drama
-                </NavLink>
-              </li>
+              {!isNativeApp && (
+                <>
+                  <li>
+                    <NavLink to="/tv" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
+                      Series
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/movies" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
+                      Movies
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/kdrama" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
+                      K-Drama
+                    </NavLink>
+                  </li>
+                  <li>
+                    <NavLink to="/anime" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
+                      Anime
+                    </NavLink>
+                  </li>
+                  <li ref={moreCatRef} className="nav-dropdown-wrapper">
+                    <button
+                      type="button"
+                      className={`navbar__link navbar__more-trigger ${isMoreCategoryActive || moreCatOpen ? 'active' : ''}`}
+                      onClick={() => setMoreCatOpen((prev) => !prev)}
+                      aria-expanded={moreCatOpen}
+                      aria-haspopup="menu"
+                    >
+                      <span>More</span>
+                      <ChevronDown size={13} className={`profile-chevron ${moreCatOpen ? 'rotated' : ''}`} />
+                    </button>
+
+                    {moreCatOpen && (
+                      <div className="nav-dropdown nav-categories-dropdown" role="menu">
+                        {DESKTOP_MORE_CATEGORIES.map((item) => (
+                          <NavLink
+                            key={item.to}
+                            to={item.to}
+                            role="menuitem"
+                            className={({ isActive }) =>
+                              `profile-dropdown__item ${isActive ? 'nav-categories-dropdown__active' : ''}`
+                            }
+                            onClick={() => setMoreCatOpen(false)}
+                          >
+                            <span>{item.label}</span>
+                          </NavLink>
+                        ))}
+                      </div>
+                    )}
+                  </li>
+                </>
+              )}
               <li>
                 <NavLink to="/latest" className={({ isActive }) => `navbar__link ${isActive ? 'active' : ''}`}>
                   New & Popular
@@ -396,57 +454,23 @@ export function Navbar() {
 
       {/* Mobile Floating Glassmorphism Navigation Bar */}
       <div className="bottom-nav-wrapper">
-        <nav
-          ref={bottomNavRef}
-          className={`bottom-nav ${moreOpen ? 'radial-open' : ''}`}
-          aria-label="Mobile Navigation"
-        >
-          {/* Frosted blur mask over Home, TV Shows, Movies, K-Drama when More is open */}
-          <div
-            className="bottom-nav__blur-mask"
-            onClick={() => setMoreOpen(false)}
-            aria-hidden={!moreOpen}
-          />
-
-          <NavLink to="/" end className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
+        <nav className="bottom-nav" aria-label="Mobile Navigation">
+          <NavLink to="/" end className={() => `bottom-nav__item ${isMobileHomeSection ? 'active' : ''}`}>
             <House size={20} />
             <span>Home</span>
           </NavLink>
-          <NavLink to="/tv" className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
-            <Tv size={20} />
-            <span>TV Shows</span>
+          <NavLink to="/latest" className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
+            <Flame size={20} />
+            <span>New & Hot</span>
           </NavLink>
-          <NavLink to="/movies" className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
-            <Film size={20} />
-            <span>Movies</span>
+          <NavLink to="/community" className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
+            <Users size={20} />
+            <span>Community</span>
           </NavLink>
-          <NavLink to="/kdrama" className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
-            <Heart size={20} />
-            <span>K-Drama</span>
+          <NavLink to="/browse/languages" className={({ isActive }) => `bottom-nav__item ${isActive ? 'active' : ''}`}>
+            <Globe size={20} />
+            <span>Languages</span>
           </NavLink>
-          <button
-            type="button"
-            className={`bottom-nav__item bottom-nav__btn ${moreOpen ||
-              location.pathname === '/latest' ||
-              location.pathname === '/community' ||
-              location.pathname === '/browse/languages'
-              ? 'active'
-              : ''
-              }`}
-            onClick={() => setMoreOpen((prev) => !prev)}
-            aria-label="More navigation options"
-            aria-expanded={moreOpen}
-          >
-            {moreOpen ? (
-              <X size={20} className="bottom-nav__more-icon" />
-            ) : (
-              <Menu size={20} className="bottom-nav__more-icon" />
-            )}
-            <span>{moreOpen ? 'Close' : 'More'}</span>
-          </button>
-
-          {/* Animated Radial Menu expanding around More button */}
-          <RadialMenu isOpen={moreOpen} onClose={() => setMoreOpen(false)} />
         </nav>
       </div>
     </>

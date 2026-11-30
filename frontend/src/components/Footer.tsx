@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
+import { isNativePlatform } from '../utils/platform';
 import { useToast } from '../contexts/ToastContext';
 import { useLockBodyScroll } from '../hooks';
-import gcashLogo from '../assets/gcash-logo.svg';
-import gcashQr from '../assets/gcash-qr.jpg';
+import { Banner } from './Banner';
 import {
   Volume2,
   Gift,
@@ -24,10 +24,6 @@ import {
   Phone,
   HelpCircle,
   ExternalLink,
-  Heart,
-  QrCode,
-  Facebook,
-  GitFork,
   Download,
 } from 'lucide-react';
 import './footer.css';
@@ -44,11 +40,16 @@ type ModalKey =
   | 'cookies'
   | 'corporate'
   | 'contact'
-  | 'donate'
   | null;
 
 export function Footer() {
-  const isNativeApp = Capacitor.isNativePlatform();
+  const isNativeApp = isNativePlatform();
+
+  // In native Android APK, hide the footer completely
+  if (isNativeApp) {
+    return null;
+  }
+
   const { showToast } = useToast();
   const [serviceCode, setServiceCode] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalKey>(null);
@@ -72,11 +73,8 @@ export function Footer() {
         'cookies',
         'corporate',
         'contact',
-        'donate',
       ];
-      if (hash === 'gcash') {
-        setActiveModal('donate');
-      } else if (validModals.includes(hash as any)) {
+      if (validModals.includes(hash as any)) {
         setActiveModal(hash as ModalKey);
       }
     };
@@ -152,7 +150,7 @@ export function Footer() {
   const handleSaveCookies = () => {
     try {
       localStorage.setItem('vybe_cookie_preferences', JSON.stringify(cookieConsent));
-    } catch {}
+    } catch { }
     showToast('Your cookie preferences have been saved.', { icon: 'check' });
     closeModal();
   };
@@ -306,36 +304,13 @@ export function Footer() {
           </li>
         </ul>
 
-        {/* Do you like the app? Donate */}
-        <div className="footer__donate-simple-wrapper">
-          <button
-            type="button"
-            className="footer__donate-simple"
-            onClick={(e) => openModal('donate', e)}
-            aria-label="Do you like the app? Donate with GCash"
-          >
-            <span className="footer__donate-simple-text">Do you like the app? Donate</span>
-            <img src={gcashLogo} alt="GCash" className="footer__gcash-inline-logo" />
-          </button>
-        </div>
+        {/* GCash & PayPal Donation Carousel Banner */}
+        <Banner variant="footer" />
 
         <div className="footer__service">
           <button className="footer__service-btn" onClick={handleServiceCode}>
             {serviceCode ? `Service Code: ${serviceCode}` : 'Service Code'}
           </button>
-          {!isNativeApp && (
-            <a
-              href="/Vybe.apk"
-              download="Vybe.apk"
-              className="footer__apk-btn"
-              onClick={() =>
-                showToast('Downloading Vybe Android app (Vybe.apk)…', { icon: 'check' })
-              }
-            >
-              <Download size={14} aria-hidden="true" />
-              <span>Download APK</span>
-            </a>
-          )}
         </div>
 
         <div className="footer__copyright">
@@ -346,90 +321,13 @@ export function Footer() {
       {/* ── Interactive Pop-Up Dialogs for Footer Links ─────────────────── */}
       {activeModal && (
         <div className="footer-modal-overlay" onClick={closeModal}>
-          {activeModal === 'donate' ? (
-            <div
-              className="donate-compact-modal"
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Support Vybe"
-            >
-              {/* Header */}
-              <div className="donate-compact-modal__header">
-                <div className="donate-compact-modal__title">
-                  <img src={gcashLogo} alt="GCash" className="donate-compact-modal__gcash-logo" />
-                  <span>Support Vybe</span>
-                </div>
-                <button
-                  type="button"
-                  className="donate-compact-modal__close"
-                  onClick={closeModal}
-                  aria-label="Close"
-                >
-                  <X size={16} />
-                </button>
-              </div>
-
-              {/* Subtitle description */}
-              <p className="donate-compact-modal__desc">
-                Enjoying free &amp; ad-free streaming? Scan below with GCash or any InstaPay app to support server &amp; domain maintenance!
-              </p>
-
-              {/* QR Card */}
-              <div className="donate-compact-modal__qr-card">
-                <img
-                  src={gcashQr}
-                  alt="GCash and InstaPay QR Code"
-                  className="donate-compact-modal__qr-image"
-                />
-              </div>
-
-              {/* Thank you note */}
-              <div className="donate-compact-modal__thanks">
-                <Heart size={14} className="donate-compact-modal__heart" fill="#007CFF" color="#007CFF" />
-                <span>Thank you for supporting Vybe!</span>
-              </div>
-
-              {/* Divider line */}
-              <div className="donate-compact-modal__divider" />
-
-              {/* Social / contact circular links */}
-              <div className="donate-compact-modal__socials">
-                <a
-                  href="#facebook"
-                  className="donate-compact-modal__social-btn"
-                  aria-label="Facebook"
-                  onClick={(e) => e.preventDefault()}
-                >
-                  <Facebook size={15} />
-                </a>
-                <a
-                  href="https://github.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="donate-compact-modal__social-btn"
-                  aria-label="GitHub"
-                >
-                  <GitFork size={15} />
-                </a>
-                <button
-                  type="button"
-                  onClick={() => openModal('contact')}
-                  className="donate-compact-modal__social-btn"
-                  aria-label="Contact Us"
-                >
-                  <Mail size={15} />
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div
-              className="footer-modal"
-              onClick={(e) => e.stopPropagation()}
-              role="dialog"
-              aria-modal="true"
-            >
-              {/* 1. Audio Description */}
+          <div
+            className="footer-modal"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+          >
+            {/* 1. Audio Description */}
             {activeModal === 'audio-description' && (
               <>
                 <div className="footer-modal__header">
@@ -1151,9 +1049,7 @@ export function Footer() {
                 </div>
               </>
             )}
-
           </div>
-        )}
         </div>
       )}
     </footer>

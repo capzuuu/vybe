@@ -7,7 +7,7 @@ from app.core.config import settings
 from app.core.cache import catalog_cache, search_cache, details_cache
 from app.services.tmdb import get_async_client, close_async_client
 from app.middleware.security import SecurityHeadersMiddleware, RateLimitMiddleware
-from app.routers import items, titles
+from app.routers import items, titles, chat, app_version
 
 START_TIME = time.time()
 
@@ -86,6 +86,8 @@ def health_check():
 # ── 6. Include API Routers ───────────────────────────────────────────
 app.include_router(items.router, prefix=settings.API_V1_STR)
 app.include_router(titles.router, prefix=settings.API_V1_STR)
+app.include_router(chat.router, prefix=settings.API_V1_STR)
+app.include_router(app_version.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/")

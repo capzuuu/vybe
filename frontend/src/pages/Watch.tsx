@@ -19,6 +19,7 @@ import { useCatalog } from '../contexts/CatalogContext';
 import { useLibrary } from '../contexts/ProfileContext';
 import { getVidlinkUrl } from '../utils/tmdb';
 import { fetchTitleById } from '../services/tmdbService';
+import { LoadingSkeleton } from '../components/ui/LoadingSkeleton';
 import type { Episode, Season, Title } from '../types';
 import './watch.css';
 
@@ -343,9 +344,8 @@ export function Watch() {
 
   if (loadingTitle && !title) {
     return (
-      <div className="watch-loading-screen">
-        <div className="spinner" />
-        <p>Loading title stream...</p>
+      <div className="watch-loading-screen" aria-label="Loading title stream" role="status">
+        <LoadingSkeleton type="watch" />
       </div>
     );
   }

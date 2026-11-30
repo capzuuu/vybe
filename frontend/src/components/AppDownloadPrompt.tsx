@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { isNativePlatform } from '../utils/platform';
 import { useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
 import vybeLogo from '../assets/vybe-logo.png';
@@ -60,7 +61,11 @@ function persistPromptDismissal(): void {
 }
 
 export function AppDownloadPrompt() {
-  const isNative = Capacitor.isNativePlatform();
+  const isNative = isNativePlatform();
+  if (isNative) {
+    return null;
+  }
+
   const location = useLocation();
   const { detailsId } = useDetails();
   const { showToast } = useToast();

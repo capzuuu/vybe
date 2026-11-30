@@ -60,6 +60,31 @@
   font-weight: 700;
 }
 
+.navbar__more-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  cursor: pointer;
+}
+
+.nav-categories-dropdown {
+  left: 0;
+  right: auto;
+  width: 170px;
+  padding: 0.45rem 0;
+}
+
+.nav-categories-dropdown::before {
+  left: 18px;
+  right: auto;
+}
+
+.nav-categories-dropdown__active {
+  color: #fff;
+  font-weight: 700;
+  background: rgba(229, 9, 20, 0.16);
+}
+
 .navbar__right {
   display: flex;
   align-items: center;
