@@ -101,6 +101,16 @@ export function Banner({ variant = 'default' }: BannerProps) {
     return null;
   }
 
+  return <BannerContent variant={variant} isNativeApp={isNativeApp} />;
+}
+
+function BannerContent({
+  variant,
+  isNativeApp,
+}: {
+  variant: 'default' | 'footer';
+  isNativeApp: boolean;
+}) {
   const { openDonate } = useDonate();
   const { showToast } = useToast();
   const reducedMotion = useReducedMotion();
