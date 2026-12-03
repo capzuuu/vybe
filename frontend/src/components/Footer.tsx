@@ -50,6 +50,10 @@ export function Footer() {
     return null;
   }
 
+  return <FooterContent isNativeApp={isNativeApp} />;
+}
+
+function FooterContent({ isNativeApp }: { isNativeApp: boolean }) {
   const { showToast } = useToast();
   const [serviceCode, setServiceCode] = useState<string | null>(null);
   const [activeModal, setActiveModal] = useState<ModalKey>(null);

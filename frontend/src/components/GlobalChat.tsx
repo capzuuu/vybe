@@ -1379,15 +1379,6 @@ export function GlobalChat({ embedded = false, onClose, onSelectTitle }: GlobalC
     showToast(`Chat name set to ${updated}`, { icon: 'check' });
   };
 
-  if (isHiddenRoute) return null;
-
-  const isLive = snapshot.mode === 'websocket' || snapshot.mode === 'realtime';
-  const statusLabel = isLive
-    ? `${snapshot.onlineCount} online`
-    : snapshot.mode === 'connecting'
-      ? 'Connecting…'
-      : 'Reconnecting…';
-
   const replyingToSenderLabel = useMemo(
     () =>
       replyingTo
@@ -1398,6 +1389,15 @@ export function GlobalChat({ embedded = false, onClose, onSelectTitle }: GlobalC
         : '',
     [replyingTo, viewerIdentity, messageById],
   );
+
+  if (isHiddenRoute) return null;
+
+  const isLive = snapshot.mode === 'websocket' || snapshot.mode === 'realtime';
+  const statusLabel = isLive
+    ? `${snapshot.onlineCount} online`
+    : snapshot.mode === 'connecting'
+      ? 'Connecting…'
+      : 'Reconnecting…';
 
   const typingLabel = formatTypingLabel(snapshot.typingPeers);
 

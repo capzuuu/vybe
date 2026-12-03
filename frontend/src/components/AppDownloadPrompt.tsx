@@ -61,17 +61,20 @@ function persistPromptDismissal(): void {
 }
 
 export function AppDownloadPrompt() {
-  const isNative = isNativePlatform();
-  if (isNative) {
+  if (isNativePlatform()) {
     return null;
   }
 
+  return <AppDownloadPromptContent />;
+}
+
+function AppDownloadPromptContent() {
   const location = useLocation();
   const { detailsId } = useDetails();
   const { showToast } = useToast();
 
   const [phase, setPhase] = useState<PromptPhase>('closed');
-  const [dismissed, setDismissed] = useState(() => isNative || isPromptDismissed());
+  const [dismissed, setDismissed] = useState(isPromptDismissed);
   const cardRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const closeTimerRef = useRef<number>();
@@ -132,7 +135,6 @@ export function AppDownloadPrompt() {
   // Only show on Android web browsers, never in Capacitor APK, iOS, watch routes, or over modals.
   useEffect(() => {
     if (
-      isNative ||
       dismissed ||
       hasShownInSessionRef.current ||
       phase !== 'closed' ||
@@ -151,7 +153,7 @@ export function AppDownloadPrompt() {
     }, SHOW_DELAY_MS);
 
     return () => window.clearTimeout(timer);
-  }, [isNative, dismissed, phase, isWatchRoute, detailsId]);
+  }, [dismissed, phase, isWatchRoute, detailsId]);
 
   // Close immediately if the visitor enters video playback.
   useEffect(() => {
@@ -182,7 +184,7 @@ export function AppDownloadPrompt() {
     };
   }, [phase, dismiss]);
 
-  if (isNative || phase === 'closed') {
+  if (phase === 'closed') {
     return null;
   }
 
