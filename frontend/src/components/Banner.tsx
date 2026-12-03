@@ -10,6 +10,7 @@ import vybeLogo from '../assets/vybe-logo.png';
 import { useDonate, type DonateMethod } from '../contexts/UIContext';
 import { useToast } from '../contexts/ToastContext';
 import { useLockBodyScroll, useReducedMotion } from '../hooks';
+import { APK_DOWNLOAD_URL, APK_VERSION, trackApkDownload } from '../services/realtimeMonitorService';
 import './banner.css';
 
 interface DonationMethodConfig {
@@ -76,10 +77,10 @@ const APK_SLIDE: CarouselSlide = {
   kind: 'apk',
   id: 'apk',
   label: 'Android App',
-  title: 'Download Vybe Android App',
-  subtitle: 'Get the APK for fullscreen playback & built-in popup protection.',
+  title: `Download Vybe Android App v${APK_VERSION}`,
+  subtitle: 'Get the latest APK for fullscreen playback, redesigned watch view & popup protection.',
   logo: vybeLogo,
-  href: '/Vybe.apk',
+  href: APK_DOWNLOAD_URL,
   downloadName: 'Vybe.apk',
   ctaLabel: 'Get APK',
   themeClass: 'gcash-banner--apk',
@@ -244,9 +245,12 @@ export function Banner({ variant = 'default' }: BannerProps) {
                     className={`gcash-banner ${slide.themeClass}`}
                     aria-label="Download Vybe Android APK"
                     tabIndex={isClone ? -1 : 0}
-                    onClick={() =>
-                      showToast('Downloading Vybe Android app (Vybe.apk)…', { icon: 'check' })
-                    }
+                    onClick={() => {
+                      trackApkDownload(variant === 'footer' ? 'footer' : 'direct');
+                      showToast(`Downloading Vybe Android app v${APK_VERSION} (Vybe.apk)…`, {
+                        icon: 'check',
+                      });
+                    }}
                   >
                     {innerContent}
                   </a>

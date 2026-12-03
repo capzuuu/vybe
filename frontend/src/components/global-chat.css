@@ -337,6 +337,8 @@
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 0.85rem;
   display: flex;
   flex-direction: column;
@@ -1112,6 +1114,67 @@
 
   .global-chat-mention-menu {
     max-height: 240px;
+  }
+}
+
+/* ── Embedded Sidebar Mode (Watch Page) ──────────────────── */
+
+.global-chat-panel.global-chat-panel--embedded {
+  position: relative;
+  inset: auto;
+  left: auto;
+  top: auto;
+  right: auto;
+  bottom: auto;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #141418;
+  box-shadow: none;
+  padding-top: 0;
+  padding-bottom: 0;
+  transform: none;
+  transition: none;
+  overscroll-behavior: contain;
+}
+
+.global-chat-panel--embedded .global-chat-header {
+  cursor: default;
+  touch-action: auto;
+  padding: 0.8rem 0.95rem;
+}
+
+@media (max-width: 1024px) {
+  .global-chat-panel.global-chat-panel--embedded {
+    border-radius: 0;
+    border: none;
+    background: #0f0f13;
+  }
+
+  .global-chat-panel--embedded .global-chat-header {
+    padding: 0.6rem 0.85rem;
+  }
+
+  .global-chat-panel--embedded .global-chat-composer {
+    padding: 0.55rem 0.75rem max(0.6rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .global-chat-panel--embedded .global-chat-header {
+    padding: 0.42rem 0.7rem;
+  }
+
+  .global-chat-panel--embedded .global-chat-messages {
+    padding: 0.55rem 0.65rem;
+    gap: 0.5rem;
+  }
+
+  .global-chat-panel--embedded .global-chat-composer {
+    padding: 0.4rem 0.55rem max(0.4rem, env(safe-area-inset-bottom));
   }
 }
 

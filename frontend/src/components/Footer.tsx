@@ -4,7 +4,7 @@ import { isNativePlatform } from '../utils/platform';
 import { useToast } from '../contexts/ToastContext';
 import { useLockBodyScroll } from '../hooks';
 import { Banner } from './Banner';
-import { trackApkDownload } from '../services/realtimeMonitorService';
+import { APK_DOWNLOAD_URL, APK_VERSION, trackApkDownload } from '../services/realtimeMonitorService';
 import {
   Volume2,
   Gift,
@@ -313,12 +313,14 @@ export function Footer() {
           </button>
           {!isNativeApp && (
             <a
-              href="/Vybe.apk"
+              href={APK_DOWNLOAD_URL}
               download="Vybe.apk"
               className="footer__apk-btn"
               onClick={() => {
                 trackApkDownload('footer');
-                showToast('Downloading Vybe Android app (Vybe.apk)…', { icon: 'check' });
+                showToast(`Downloading Vybe Android app v${APK_VERSION} (Vybe.apk)…`, {
+                  icon: 'check',
+                });
               }}
             >
               <Download size={14} aria-hidden="true" />

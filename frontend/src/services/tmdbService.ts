@@ -540,14 +540,14 @@ export async function getTitleDetails(tmdbId: number, type: 'movie' | 'series'):
     });
   }
 
-  // Parse Seasons if series
+  // Parse Seasons if series (preserve full episode counts up to a safe UI ceiling)
   let seasons: Season[] | undefined;
   if (type === 'series' && data.seasons) {
     seasons = data.seasons
       .filter((s: any) => s.season_number > 0)
       .map((s: any) => ({
         number: s.season_number,
-        episodes: Array.from({ length: Math.min(s.episode_count || 8, 12) }).map((_, idx) => ({
+        episodes: Array.from({ length: Math.min(Math.max(1, s.episode_count || 8), 250) }).map((_, idx) => ({
           id: `${baseTitle.id}-s${s.season_number}e${idx + 1}`,
           season: s.season_number,
           number: idx + 1,

@@ -14,11 +14,14 @@ export interface ChatReplyReference {
   id: string;
   sender: string;
   text: string;
+  user_id?: string | null;
+  session_id?: string | null;
 }
 
 export interface GlobalChatMessage {
   id: string;
   session_id: string;
+  user_id?: string | null;
   sender: string;
   avatar: number;
   is_authenticated: boolean;
