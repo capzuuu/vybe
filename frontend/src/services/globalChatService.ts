@@ -31,7 +31,22 @@ export interface GlobalChatSnapshot {
   lastError: string | null;
 }
 
+export interface ChatViewerIdentity {
+  userId?: string | null;
+  sessionId?: string | null;
+}
+
+export interface ResolveReplyOwnershipOptions {
+  viewer: ChatViewerIdentity;
+  messageById?: ReadonlyMap<string, GlobalChatMessage>;
+  parentMessage?: Pick<
+    GlobalChatMessage,
+    'user_id' | 'session_id' | 'is_authenticated' | 'sender'
+  > | null;
+}
+
 interface OutgoingChatPayload {
+  userId?: string | null;
   sender: string;
   avatar: number;
   isAuthenticated: boolean;
@@ -43,6 +58,7 @@ interface OutgoingChatPayload {
 interface GlobalChatDbRow {
   client_msg_id: string;
   session_id: string;
+  user_id: string | null;
   sender: string;
   avatar: number | null;
   is_authenticated: boolean | null;
@@ -50,6 +66,148 @@ interface GlobalChatDbRow {
   recommendation: ChatSharedRecommendation | null;
   reply_to: ChatReplyReference | null;
   created_at: string;
+}
+
+const MAX_REPLY_JSON_BYTES = 540;
+
+function normalizeIdentityId(value?: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed.slice(0, 64) : null;
+}
+
+function utf8ByteLength(str: string): number {
+  if (typeof TextEncoder !== 'undefined') {
+    return new TextEncoder().encode(str).length;
+  }
+  return unescape(encodeURIComponent(str)).length;
+}
+
+export function sanitizeReplyReference(raw?: unknown): ChatReplyReference | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const record = raw as Record<string, unknown>;
+  const id = typeof record.id === 'string' ? record.id.trim().slice(0, 80) : '';
+  const sender =
+    typeof record.sender === 'string'
+      ? record.sender.replace(/\s+/g, ' ').trim().slice(0, 32)
+      : '';
+  if (!id || !sender) return null;
+
+  let text =
+    typeof record.text === 'string'
+      ? record.text.replace(/\s+/g, ' ').trim().slice(0, 140)
+      : '';
+  const userId = normalizeIdentityId(record.user_id);
+  const sessionId = normalizeIdentityId(record.session_id);
+
+  const build = (previewText: string): ChatReplyReference => {
+    const obj: ChatReplyReference = {
+      id,
+      sender,
+      text: previewText,
+    };
+    if (userId) obj.user_id = userId;
+    if (sessionId) obj.session_id = sessionId;
+    return obj;
+  };
+
+  let sanitized = build(text);
+  // Keep well under Postgres check constraint: octet_length(reply_to::text) <= 600
+  while (text.length > 0 && utf8ByteLength(JSON.stringify(sanitized)) > MAX_REPLY_JSON_BYTES) {
+    text = text.slice(0, Math.max(0, text.length - 12)).trimEnd();
+    sanitized = build(text);
+  }
+  return sanitized;
+}
+
+/**
+ * Determines whether a chat message belongs to the current viewer.
+ * - Authenticated users: strictly compares authenticated user ID against message sender `user_id`.
+ * - Guests (unauthenticated): never owns authenticated messages; matches own guest messages by `session_id`.
+ */
+export function isChatMessageOwnedByViewer(
+  msg: Pick<GlobalChatMessage, 'user_id' | 'session_id' | 'is_authenticated'>,
+  viewer: ChatViewerIdentity,
+): boolean {
+  const viewerUserId = normalizeIdentityId(viewer.userId);
+  const viewerSessionId = normalizeIdentityId(viewer.sessionId);
+  const msgUserId = normalizeIdentityId(msg.user_id);
+  const msgSessionId = normalizeIdentityId(msg.session_id);
+
+  if (viewerUserId) {
+    return Boolean(msgUserId && msgUserId === viewerUserId);
+  }
+
+  if (msgUserId || msg.is_authenticated) {
+    return false;
+  }
+
+  return Boolean(viewerSessionId && msgSessionId && msgSessionId === viewerSessionId);
+}
+
+/**
+ * Determines whether the original message referenced by a `reply_to` quote belongs to the current viewer.
+ */
+export function isReplyTargetOwnedByViewer(
+  replyTo: ChatReplyReference | null | undefined,
+  options: ResolveReplyOwnershipOptions,
+): boolean {
+  if (!replyTo) return false;
+  const { viewer, messageById, parentMessage } = options;
+
+  // 1. Prefer authoritative identity from the loaded original message if available
+  const referenced = messageById?.get(replyTo.id);
+  if (referenced) {
+    return isChatMessageOwnedByViewer(referenced, viewer);
+  }
+
+  // 2. Fall back to embedded sender identity stored on reply_to
+  const replyUserId = normalizeIdentityId(replyTo.user_id);
+  const replySessionId = normalizeIdentityId(replyTo.session_id);
+  if (replyUserId || replySessionId) {
+    return isChatMessageOwnedByViewer(
+      {
+        user_id: replyUserId,
+        session_id: replySessionId || '',
+        is_authenticated: Boolean(replyUserId),
+      },
+      viewer,
+    );
+  }
+
+  // 3. Backwards compatibility for legacy rows that persisted sender: 'You' without user_id/session_id
+  if (replyTo.sender === 'You' && parentMessage) {
+    return isChatMessageOwnedByViewer(parentMessage, viewer);
+  }
+
+  return false;
+}
+
+/**
+ * Resolves the display label for a quoted reply target ('You' if owned by current viewer, else real sender name).
+ */
+export function resolveReplySenderLabel(
+  replyTo: ChatReplyReference | null | undefined,
+  options: ResolveReplyOwnershipOptions,
+): string {
+  if (!replyTo) return 'Viewer';
+  const { messageById, parentMessage } = options;
+
+  if (isReplyTargetOwnedByViewer(replyTo, options)) {
+    return 'You';
+  }
+
+  const referenced = messageById?.get(replyTo.id);
+  if (referenced?.sender) {
+    return referenced.sender;
+  }
+
+  // Legacy self-reply rows stored literal 'You'; for other viewers, show the replying author's name instead
+  if (replyTo.sender === 'You') {
+    return parentMessage?.sender || 'Viewer';
+  }
+
+  return replyTo.sender || 'Viewer';
 }
 
 const SESSION_KEY = 'vybe_global_chat_session_id';
@@ -99,12 +257,83 @@ export function saveGuestChatNickname(name: string): string {
   return cleaned;
 }
 
+function normalizeIncomingMessage(raw: GlobalChatMessage): GlobalChatMessage {
+  const userId = normalizeIdentityId(raw.user_id);
+  return {
+    id: raw.id,
+    session_id: typeof raw.session_id === 'string' ? raw.session_id : '',
+    user_id: userId,
+    sender: typeof raw.sender === 'string' && raw.sender.trim() ? raw.sender.trim() : 'Viewer',
+    avatar: typeof raw.avatar === 'number' ? raw.avatar : 0,
+    is_authenticated: Boolean(raw.is_authenticated || userId),
+    text: typeof raw.text === 'string' ? raw.text : '',
+    recommendation: raw.recommendation || null,
+    reply_to: sanitizeReplyReference(raw.reply_to),
+    created_at: raw.created_at || new Date().toISOString(),
+  };
+}
+
+function mergeReplyReference(
+  existing?: ChatReplyReference | null,
+  incoming?: ChatReplyReference | null,
+): ChatReplyReference | null {
+  const primary = incoming ?? existing ?? null;
+  if (!primary) return null;
+  const secondary = primary === incoming ? existing : incoming;
+
+  const primarySender = primary.sender?.trim() || '';
+  const secondarySender = secondary?.sender?.trim() || '';
+  const sender =
+    primarySender && primarySender !== 'You'
+      ? primarySender
+      : secondarySender && secondarySender !== 'You'
+        ? secondarySender
+        : primarySender || secondarySender || 'Viewer';
+
+  const userId = normalizeIdentityId(primary.user_id) ?? normalizeIdentityId(secondary?.user_id);
+  const sessionId =
+    normalizeIdentityId(primary.session_id) ?? normalizeIdentityId(secondary?.session_id);
+
+  return sanitizeReplyReference({
+    id: primary.id,
+    sender,
+    text: primary.text || secondary?.text || '',
+    user_id: userId,
+    session_id: sessionId,
+  });
+}
+
+function mergeChatMessage(
+  existing: GlobalChatMessage,
+  incoming: GlobalChatMessage,
+): GlobalChatMessage {
+  const userId = normalizeIdentityId(incoming.user_id) ?? normalizeIdentityId(existing.user_id);
+  const replyTo = mergeReplyReference(existing.reply_to, incoming.reply_to);
+
+  return {
+    ...existing,
+    ...incoming,
+    session_id: incoming.session_id || existing.session_id,
+    user_id: userId,
+    is_authenticated: Boolean(incoming.is_authenticated || existing.is_authenticated || userId),
+    sender: incoming.sender || existing.sender || 'Viewer',
+    recommendation: incoming.recommendation ?? existing.recommendation ?? null,
+    reply_to: replyTo,
+    created_at: existing.created_at || incoming.created_at,
+  };
+}
+
 function loadCachedMessages(): GlobalChatMessage[] {
   try {
     const raw = safeGet(typeof window !== 'undefined' ? window.sessionStorage : undefined, HISTORY_CACHE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(-40) : [];
+    return Array.isArray(parsed)
+      ? parsed
+          .filter((m): m is GlobalChatMessage => Boolean(m && typeof m === 'object' && m.id))
+          .map(normalizeIncomingMessage)
+          .slice(-40)
+      : [];
   } catch {
     return [];
   }
@@ -123,15 +352,17 @@ function persistCachedMessages(messages: GlobalChatMessage[]): void {
 }
 
 function mapDbRowToMessage(row: GlobalChatDbRow): GlobalChatMessage {
+  const userId = normalizeIdentityId(row.user_id);
   return {
     id: row.client_msg_id,
     session_id: row.session_id,
+    user_id: userId,
     sender: row.sender || 'Viewer',
     avatar: typeof row.avatar === 'number' ? row.avatar : 0,
-    is_authenticated: Boolean(row.is_authenticated),
+    is_authenticated: Boolean(row.is_authenticated || userId),
     text: row.text || '',
     recommendation: row.recommendation || null,
-    reply_to: row.reply_to || null,
+    reply_to: sanitizeReplyReference(row.reply_to),
     created_at: row.created_at || new Date().toISOString(),
   };
 }
@@ -308,9 +539,26 @@ export class GlobalChatClient {
     }
   }
 
-  private appendMessage(msg: GlobalChatMessage, isLiveIncoming = true): void {
-    if (!msg?.id) return;
-    if (this.snapshot.messages.some((existing) => existing.id === msg.id)) {
+  private appendMessage(rawMsg: GlobalChatMessage, isLiveIncoming = true): void {
+    if (!rawMsg?.id) return;
+    const msg = normalizeIncomingMessage(rawMsg);
+    const existingIdx = this.snapshot.messages.findIndex((existing) => existing.id === msg.id);
+    if (existingIdx !== -1) {
+      const existing = this.snapshot.messages[existingIdx];
+      const merged = mergeChatMessage(existing, msg);
+      const metadataImproved =
+        existing.user_id !== merged.user_id ||
+        existing.is_authenticated !== merged.is_authenticated ||
+        existing.reply_to?.user_id !== merged.reply_to?.user_id ||
+        existing.reply_to?.session_id !== merged.reply_to?.session_id ||
+        existing.reply_to?.sender !== merged.reply_to?.sender;
+      if (!metadataImproved) {
+        return;
+      }
+      const next = [...this.snapshot.messages];
+      next[existingIdx] = merged;
+      persistCachedMessages(next);
+      this.emit({ messages: next });
       return;
     }
     const next = [...this.snapshot.messages, msg]
@@ -327,10 +575,13 @@ export class GlobalChatClient {
   private mergeHistory(incoming: GlobalChatMessage[]): void {
     const byId = new Map<string, GlobalChatMessage>();
     for (const m of this.snapshot.messages) {
-      if (m?.id) byId.set(m.id, m);
+      if (m?.id) byId.set(m.id, normalizeIncomingMessage(m));
     }
     for (const m of incoming) {
-      if (m?.id) byId.set(m.id, m);
+      if (!m?.id) continue;
+      const normalized = normalizeIncomingMessage(m);
+      const existing = byId.get(normalized.id);
+      byId.set(normalized.id, existing ? mergeChatMessage(existing, normalized) : normalized);
     }
     const merged = Array.from(byId.values())
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
@@ -390,7 +641,7 @@ export class GlobalChatClient {
       const { data, error } = await supabase
         .from(DB_TABLE)
         .select(
-          'client_msg_id, session_id, sender, avatar, is_authenticated, text, recommendation, reply_to, created_at',
+          'client_msg_id, session_id, user_id, sender, avatar, is_authenticated, text, recommendation, reply_to, created_at',
         )
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
@@ -500,6 +751,17 @@ export class GlobalChatClient {
       const { data: sessionData } = await supabase.auth.getSession();
       const authUserId = sessionData?.session?.user?.id ?? null;
 
+      if (authUserId && message.user_id !== authUserId) {
+        this.appendMessage(
+          {
+            ...message,
+            user_id: authUserId,
+            is_authenticated: true,
+          },
+          false,
+        );
+      }
+
       const { error } = await supabase.from(DB_TABLE).insert({
         client_msg_id: message.id,
         session_id: message.session_id,
@@ -509,7 +771,7 @@ export class GlobalChatClient {
         is_authenticated: Boolean(authUserId),
         text: message.text,
         recommendation: message.recommendation ?? null,
-        reply_to: message.reply_to ?? null,
+        reply_to: sanitizeReplyReference(message.reply_to),
         created_at: message.created_at,
       });
 
@@ -634,23 +896,19 @@ export class GlobalChatClient {
   public sendMessage(payload: OutgoingChatPayload): boolean {
     const text = payload.text.trim().slice(0, 360);
     const recommendation = payload.recommendation || null;
-    const replyTo = payload.replyTo
-      ? {
-          id: payload.replyTo.id,
-          sender: payload.replyTo.sender.trim().slice(0, 32) || 'Viewer',
-          text: payload.replyTo.text.trim().slice(0, 140),
-        }
-      : null;
+    const replyTo = sanitizeReplyReference(payload.replyTo);
 
     if (!text && !recommendation) return false;
 
     const sender = payload.sender.trim().slice(0, 32) || 'Viewer';
+    const userId = payload.isAuthenticated ? normalizeIdentityId(payload.userId) : null;
     const message: GlobalChatMessage = {
       id: `msg-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       session_id: this.sessionId,
+      user_id: userId,
       sender,
       avatar: payload.avatar,
-      is_authenticated: payload.isAuthenticated,
+      is_authenticated: Boolean(payload.isAuthenticated && userId),
       text,
       recommendation,
       reply_to: replyTo,
@@ -668,6 +926,7 @@ export class GlobalChatClient {
         JSON.stringify({
           type: 'message',
           id: message.id,
+          user_id: message.user_id,
           sender: message.sender,
           avatar: message.avatar,
           is_authenticated: message.is_authenticated,

@@ -21,6 +21,7 @@ RATE_LIMIT_WINDOW_SECONDS = 10.0
 _CONTROL_CHAR_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 _WHITESPACE_RE = re.compile(r"\s+")
 _CLIENT_MSG_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{4,80}$")
+_USER_ID_RE = re.compile(r"^[a-zA-Z0-9_-]{4,64}$")
 
 TOPIC_KEYWORDS: Dict[str, List[str]] = {
     "Action": ["action", "fight", "superhero", "marvel", "dc", "john wick", "explosive", "combat"],
@@ -83,6 +84,15 @@ def _sanitize_recommendation(raw: Any) -> Optional[Dict[str, Any]]:
     }
 
 
+def _sanitize_user_id(raw: Any) -> Optional[str]:
+    if not isinstance(raw, str):
+        return None
+    cleaned = raw.strip()
+    if not cleaned or not _USER_ID_RE.match(cleaned):
+        return None
+    return cleaned
+
+
 def _sanitize_reply_to(raw: Any) -> Optional[Dict[str, Any]]:
     if not isinstance(raw, dict):
         return None
@@ -91,11 +101,18 @@ def _sanitize_reply_to(raw: Any) -> Optional[Dict[str, Any]]:
     if not msg_id or not sender:
         return None
     text = _clean_text(str(raw.get("text", "")), 140)
-    return {
+    sanitized: Dict[str, Any] = {
         "id": msg_id,
         "sender": sender,
         "text": text,
     }
+    reply_user_id = _sanitize_user_id(raw.get("user_id"))
+    if reply_user_id:
+        sanitized["user_id"] = reply_user_id
+    reply_session_id = _clean_text(raw.get("session_id"), 64)
+    if reply_session_id:
+        sanitized["session_id"] = reply_session_id
+    return sanitized
 
 
 def _is_allowed_ws_origin(origin: Optional[str]) -> bool:
@@ -302,12 +319,16 @@ async def global_chat_websocket(websocket: WebSocket):
                     else f"msg-{uuid.uuid4().hex[:12]}"
                 )
 
+                is_authenticated = bool(data.get("is_authenticated"))
+                user_id = _sanitize_user_id(data.get("user_id")) if is_authenticated else None
+
                 message = {
                     "id": msg_id,
                     "session_id": session_id,
+                    "user_id": user_id,
                     "sender": sender,
                     "avatar": avatar,
-                    "is_authenticated": bool(data.get("is_authenticated")),
+                    "is_authenticated": is_authenticated,
                     "text": text,
                     "recommendation": recommendation,
                     "reply_to": reply_to,

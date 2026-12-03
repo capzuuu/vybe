@@ -115,7 +115,7 @@ function RouteScopedDownloadPrompt() {
 
 function RouteScopedGlobalChat() {
   const location = useLocation();
-  if (location.pathname.startsWith('/admin')) {
+  if (location.pathname.startsWith('/admin') || location.pathname.startsWith('/watch')) {
     return null;
   }
   return (
@@ -123,6 +123,14 @@ function RouteScopedGlobalChat() {
       <GlobalChat />
     </Suspense>
   );
+}
+
+function RouteScopedDonateModal() {
+  const location = useLocation();
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
+  return <DonateModal />;
 }
 
 /**
@@ -140,7 +148,6 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       {!isNative && <Footer />}
       <HoverPreview />
       <MovieDetailsModal />
-      <DonateModal />
     </>
   );
 }
@@ -410,6 +417,7 @@ export default function App() {
                     {/* Fallback to home */}
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Routes>
+                  <RouteScopedDonateModal />
                   <RouteScopedDownloadPrompt />
                   <RouteScopedGlobalChat />
                 </UIProvider>

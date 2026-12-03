@@ -146,6 +146,64 @@ class GlobalChatWebSocketTests(unittest.TestCase):
                 self.assertEqual(msg["message"]["reply_to"]["id"], "msg-original-1")
                 self.assertEqual(msg["message"]["reply_to"]["sender"], "Bob")
 
+    def test_user_id_and_reply_ownership_metadata_sanitization(self):
+        alice_uuid = "11111111-2222-3333-4444-555555555555"
+        bob_uuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+
+        with self.client.websocket_connect("/api/v1/chat/ws?session_id=tab-1") as ws_a:
+            ws_a.receive_json()  # history
+            with self.client.websocket_connect("/api/v1/chat/ws?session_id=tab-2") as ws_b:
+                ws_b.receive_json()  # history
+                ws_a.receive_json()  # presence
+
+                # Authenticated message preserves valid user_id and reply_to identity metadata
+                ws_a.send_json(
+                    {
+                        "type": "message",
+                        "id": "msg-auth-1",
+                        "sender": "Alice",
+                        "is_authenticated": True,
+                        "user_id": alice_uuid,
+                        "text": "Replying to Bob",
+                        "reply_to": {
+                            "id": "msg-bob-1",
+                            "sender": "Bob",
+                            "text": "Hello everyone",
+                            "user_id": bob_uuid,
+                            "session_id": "tab-2",
+                        },
+                    }
+                )
+                msg_a = ws_a.receive_json()
+                msg_b = ws_b.receive_json()
+                self.assertEqual(msg_a["message"]["user_id"], alice_uuid)
+                self.assertEqual(msg_b["message"]["user_id"], alice_uuid)
+                self.assertEqual(msg_b["message"]["reply_to"]["user_id"], bob_uuid)
+                self.assertEqual(msg_b["message"]["reply_to"]["session_id"], "tab-2")
+
+                # Unauthenticated message must not carry a spoofed user_id
+                ws_b.send_json(
+                    {
+                        "type": "message",
+                        "id": "msg-guest-1",
+                        "sender": "Guest",
+                        "is_authenticated": False,
+                        "user_id": alice_uuid,
+                        "text": "Guest message",
+                        "reply_to": {
+                            "id": "msg-auth-1",
+                            "sender": "Alice",
+                            "text": "Replying to Bob",
+                            "user_id": "invalid user id with spaces!",
+                            "session_id": "tab-1",
+                        },
+                    }
+                )
+                guest_msg = ws_a.receive_json()["message"]
+                self.assertIsNone(guest_msg["user_id"])
+                self.assertNotIn("user_id", guest_msg["reply_to"])
+                self.assertEqual(guest_msg["reply_to"]["session_id"], "tab-1")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,28 +1,317 @@
+/* ══════════════════════════════════════════════════════════
+   VYBE WATCH PAGE — Responsive Cinema / Streaming Layout
+   ══════════════════════════════════════════════════════════ */
+
 .watch-container {
-  position: fixed;
-  inset: 0;
-  background: #000;
-  z-index: 999;
-  overflow: hidden;
-  user-select: none;
-  font-family: var(--font-sans);
-  width: 100vw;
-  width: 100dvw;
   height: 100vh;
   height: 100dvh;
-  touch-action: manipulation;
-  -webkit-user-select: none;
+  width: 100%;
+  background: #0b0b0d;
+  color: var(--c-text);
+  font-family: var(--font-sans);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-/* ── Fullscreen Iframe Wrapper ────────────────────────────── */
+.watch-container--theater {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  padding-bottom: max(3.5rem, env(safe-area-inset-bottom));
+}
 
-.watch-iframe-wrapper {
-  position: absolute;
-  inset: 0;
+/* ── 1. WatchHeader (Always-visible top navigation above player) ── */
+
+.watch-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) 0.75rem max(1.5rem, env(safe-area-inset-left));
+  background: rgba(11, 11, 13, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.watch-header__left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.watch-icon-btn {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), transform var(--dur-fast);
+}
+
+.watch-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.watch-icon-btn:active {
+  transform: scale(0.94);
+}
+
+.watch-header__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.watch-header__name {
+  font-size: clamp(0.95rem, 0.85rem + 0.45vw, 1.2rem);
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-header__meta {
+  font-size: 0.78rem;
+  color: var(--c-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.watch-header-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e5e5e5;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+
+.watch-header-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+.watch-header-btn--active {
+  background: rgba(229, 9, 20, 0.2);
+  border-color: var(--c-accent);
+  color: #fff;
+}
+
+/* ── Main Responsive Grid Layout (3 Independent Scroll Containers on Desktop) ── */
+
+.watch-main {
+  flex: 1;
+  min-height: 0;
   width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 1rem max(1.25rem, env(safe-area-inset-right)) 1rem max(1.25rem, env(safe-area-inset-left));
+  display: grid;
+  gap: 1.15rem;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+/* Series + Global Chat: Left Episodes | Center Player & Details | Right Global Chat */
+.watch-main--both-sidebars {
+  max-width: 1840px;
+  grid-template-columns: 290px minmax(0, 1fr) 330px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'episodes center chat';
+}
+
+/* Series only (Chat hidden): Left Episodes | Center Player & Details */
+.watch-main--left-sidebar {
+  max-width: 1560px;
+  grid-template-columns: 330px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'episodes center';
+}
+
+/* Movie + Global Chat: Center Player & Details | Right Global Chat */
+.watch-main--right-sidebar {
+  max-width: 1560px;
+  grid-template-columns: minmax(0, 1fr) 355px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'center chat';
+}
+
+/* Movie without sidebars (or Theater Mode) */
+.watch-main--cinema {
+  max-width: 1280px;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: 'center';
+}
+
+/* Independent Center Scroll Container (Player + Details scroll cleanly without touching Episodes or Chat) */
+.watch-center-pane {
+  grid-area: center;
+  min-width: 0;
+  min-height: 0;
   height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-right: 0.2rem;
+  padding-bottom: 1.5rem;
+}
+
+/* Theater Mode: unwrap center pane into stacked cinema flow */
+.watch-container--theater .watch-main--cinema {
+  flex: initial;
+  max-width: 1520px;
+  overflow: visible;
+  align-items: start;
+  grid-template-rows: auto;
+  grid-template-areas:
+    'player'
+    'episodes'
+    'chat'
+    'details';
+  padding-bottom: 0;
+}
+
+.watch-container--theater .watch-center-pane {
+  display: contents;
+}
+
+/* Mobile / APK Tab Switcher (hidden on desktop > 1024px) */
+.watch-mobile-tabs {
+  display: none;
+}
+
+.watch-mobile-tab {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.38rem;
+  padding: 0.68rem 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-text-2);
+  background: transparent;
+  border: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+
+.watch-mobile-tab:hover {
+  color: #fff;
+}
+
+.watch-mobile-tab.active {
+  color: #fff;
+}
+
+.watch-mobile-tab.active::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  bottom: 0;
+  height: 2.5px;
+  border-radius: 999px 999px 0 0;
+  background: var(--c-accent);
+}
+
+.watch-mobile-tab__count {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.06rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--c-text-soft);
+}
+
+.watch-mobile-tab.active .watch-mobile-tab__count {
+  background: rgba(229, 9, 20, 0.28);
+  color: #fff;
+}
+
+.watch-mobile-tab__live {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.85);
+  flex-shrink: 0;
+}
+
+/* ── 2. WatchPlayerStage (Unified 16:9 Cinema Player Unit) ── */
+
+.watch-stage {
+  grid-area: player;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.watch-player-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  background: #070709;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+}
+
+.watch-player-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 74vh;
   background: #000;
   overflow: hidden;
+}
+
+.watch-container--theater .watch-player-frame {
+  max-height: 80vh;
 }
 
 .watch-iframe {
@@ -30,300 +319,271 @@
   height: 100%;
   border: none;
   display: block;
+  background: #000;
 }
 
-/* ── Top Bar Overlay ─────────────────────────────────────── */
+.watch-player-frame:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+}
 
-.watch-top-bar {
+.watch-native-exit-btn {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  padding: max(1rem, env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right)) 1rem max(2rem, env(safe-area-inset-left));
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 9999px;
+  background: rgba(12, 12, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+/* Integrated Cinema Player Control Dock */
+
+.watch-action-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.38rem 0.65rem;
+  background: linear-gradient(180deg, #0d0d11 0%, #09090c 100%);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  min-height: 44px;
+}
+
+.watch-action-bar__left,
+.watch-action-bar__right {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-width: 0;
+}
+
+.watch-player-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast), transform var(--dur-fast), opacity var(--dur-fast);
+}
+
+.watch-player-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.11);
+  color: #ffffff;
+}
+
+.watch-player-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.watch-player-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.watch-player-btn--icon {
+  width: 36px;
+  padding: 0;
+}
+
+.watch-player-btn--next:not(:disabled) {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.watch-player-btn--next:hover:not(:disabled) {
+  background: var(--c-accent);
+  color: #ffffff;
+}
+
+.watch-player-btn--active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.watch-player-btn--active::after {
+  content: '';
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--c-accent);
+}
+
+.watch-player-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 0.2rem;
+  background: rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+}
+
+/* ── 3. WatchEpisodesPanel (Independent Left Scroll Container) ── */
+
+.watch-episodes-panel {
+  grid-area: episodes;
+  display: flex;
+  flex-direction: column;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  min-width: 0;
+  min-height: 0;
+}
+
+.watch-main--both-sidebars .watch-episodes-panel,
+.watch-main--left-sidebar .watch-episodes-panel {
+  height: 100%;
+  max-height: 100%;
+}
+
+/* ── Embedded Global Chat Panel (Independent Right Scroll Container) ── */
+
+.watch-chat-panel {
+  grid-area: chat;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.watch-container--theater .watch-chat-panel {
+  height: 440px;
+  max-height: 440px;
+}
+
+.watch-main--both-sidebars .watch-ep-card__thumb-wrap {
+  width: 84px;
+  height: 50px;
+}
+
+.watch-chat-loading {
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  border-radius: 12px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--c-text-2);
+  font-size: 0.85rem;
+}
+
+.watch-episodes-panel__header {
+  padding: 0.9rem 1rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.02);
+  flex-shrink: 0;
+}
+
+.watch-episodes-panel__title-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.45) 60%, transparent 100%);
-  z-index: 20;
-  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease);
-  pointer-events: auto;
 }
 
-.watch-top-left {
+.watch-episodes-panel__heading {
   display: flex;
   align-items: center;
-  gap: 1rem;
-  min-width: 0;
-  flex: 1;
+  gap: 0.5rem;
+  color: #fff;
 }
 
-.watch-back-btn {
-  color: #fff;
-  display: grid;
-  place-items: center;
+.watch-episodes-panel__heading h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.watch-episodes-panel__count {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--c-text-2);
   background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: transform var(--dur-fast), background var(--dur-fast);
-}
-
-.watch-back-btn:hover {
-  transform: scale(1.1);
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.watch-title-info {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.watch-main-title {
-  font-size: clamp(0.95rem, 1.2vw + 0.5rem, 1.35rem);
-  font-weight: 700;
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 320px;
-}
-
-.watch-sub-title {
-  font-size: clamp(0.7rem, 0.8vw + 0.4rem, 0.85rem);
-  color: var(--c-text-2);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 320px;
-}
-
-.watch-top-right {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-shrink: 0;
-}
-
-/* ── Pill Buttons ────────────────────────────────────────── */
-
-.watch-pill-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  background: rgba(24, 24, 24, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  color: #fff;
-  padding: 0.45rem 0.85rem;
+  padding: 0.1rem 0.45rem;
   border-radius: 9999px;
-  font-size: 0.825rem;
-  font-weight: 600;
-  cursor: pointer;
-  backdrop-filter: blur(10px);
-  transition: all var(--dur-fast);
-  white-space: nowrap;
 }
 
-.watch-pill-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: #fff;
-  transform: translateY(-1px);
-}
-
-.watch-pill-btn--primary {
-  background: var(--c-accent);
-  border-color: var(--c-accent);
-}
-
-.watch-pill-btn--primary:hover {
-  background: var(--c-accent-hover);
-  border-color: var(--c-accent-hover);
-}
-
-.watch-pill-btn--active {
-  background: rgba(229, 9, 20, 0.25);
-  border-color: var(--c-accent);
-  color: #fff;
-}
-
-.watch-pill-btn--icon {
-  padding: 0.5rem;
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  justify-content: center;
-}
-
-/* ── Shield & Quality Badges ──────────────────────────────── */
-
-.watch-shield-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: rgba(70, 211, 105, 0.12);
-  border: 1px solid rgba(70, 211, 105, 0.35);
-  color: #46d369;
-  padding: 0.35rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.725rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
-}
-
-.watch-quality-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  background: rgba(229, 9, 20, 0.14);
-  border: 1px solid rgba(229, 9, 20, 0.38);
-  color: #fff;
-  padding: 0.35rem 0.75rem;
-  border-radius: 9999px;
-  font-size: 0.725rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
-}
-
-/* ── Menus & Episodes ────────────────────────────────────── */
-
-.watch-menu-wrapper {
+.watch-season-select-wrap {
   position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
-.watch-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  background: rgba(20, 20, 24, 0.96);
+.watch-season-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: var(--radius-sm);
-  padding: 0.75rem;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.95);
-  backdrop-filter: blur(14px);
-  z-index: 30;
-  animation: fade-in 150ms var(--ease);
-}
-
-.watch-episodes-menu {
-  width: 380px;
-  max-width: 92vw;
-  max-height: 480px;
-  overflow-y: auto;
-}
-
-/* ── Season Selector Pill in Top Bar ─────────────────────── */
-.watch-season-pill-wrapper {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.watch-season-select-pill {
-  appearance: none;
-  -webkit-appearance: none;
-  padding-right: 1.85rem !important;
-  cursor: pointer;
-  background: rgba(24, 24, 24, 0.85);
   color: #fff;
-}
-
-.watch-season-select-pill:focus {
-  outline: none;
-  border-color: #fff;
-}
-
-.watch-season-chevron {
-  position: absolute;
-  right: 0.65rem;
-  pointer-events: none;
-  color: var(--c-text-3, #aaa);
-}
-
-.watch-episodes-header {
-  margin-bottom: 0.5rem;
-}
-
-.watch-episodes-handle {
-  display: none;
-}
-
-.watch-episodes-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.25rem 0.4rem 0.5rem 0.4rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--c-text-2);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.watch-episodes-season-controls {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.watch-season-label {
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--c-text-2, #ccc);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.watch-season-dropdown-container {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.watch-season-dropdown {
-  appearance: none;
-  -webkit-appearance: none;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #fff;
-  font-size: 0.85rem;
-  font-weight: 700;
-  padding: 0.35rem 1.85rem 0.35rem 0.75rem;
+  font-weight: 600;
+  padding: 0.35rem 1.75rem 0.35rem 0.7rem;
   border-radius: 8px;
   cursor: pointer;
   outline: none;
-  transition: border-color 0.2s, background 0.2s;
+  transition: border-color var(--dur-fast), background var(--dur-fast);
 }
 
-.watch-season-dropdown:hover,
-.watch-season-dropdown:focus {
-  border-color: #fff;
-  background: rgba(255, 255, 255, 0.18);
+.watch-season-select:hover,
+.watch-season-select:focus {
+  border-color: rgba(255, 255, 255, 0.4);
+  background: rgba(255, 255, 255, 0.14);
 }
 
-.watch-season-dropdown-chevron {
+.watch-season-select option {
+  background: #18181c;
+  color: #fff;
+}
+
+.watch-season-select-chevron {
   position: absolute;
   right: 0.55rem;
   pointer-events: none;
-  color: var(--c-text-3, #aaa);
+  color: var(--c-text-2);
 }
 
 .watch-season-tabs {
   display: flex;
   gap: 0.4rem;
   overflow-x: auto;
-  padding: 0.5rem 0.25rem 0.25rem;
-  margin-bottom: 0.5rem;
+  padding-top: 0.65rem;
   scrollbar-width: none;
 }
 
@@ -331,85 +591,162 @@
   display: none;
 }
 
-.watch-season-tab-btn {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: var(--c-text-2, #ccc);
-  padding: 0.35rem 0.8rem;
+.watch-season-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.7rem;
   border-radius: 9999px;
-  font-size: 0.775rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  cursor: pointer;
+  color: var(--c-text-2);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   white-space: nowrap;
-  transition: all 0.2s;
+  cursor: pointer;
+  transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 
-.watch-season-tab-btn:hover {
-  background: rgba(255, 255, 255, 0.14);
+.watch-season-tab:hover {
+  background: rgba(255, 255, 255, 0.12);
   color: #fff;
 }
 
-.watch-season-tab-btn.active {
-  background: #e50914;
-  border-color: #e50914;
+.watch-season-tab--playing {
+  border-color: rgba(229, 9, 20, 0.55);
   color: #fff;
-  font-weight: 700;
 }
 
-.watch-episode-thumb {
-  width: 68px;
-  height: 42px;
-  border-radius: 4px;
-  object-fit: cover;
+.watch-season-tab__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-accent);
   flex-shrink: 0;
-  background: #242426;
 }
 
-.watch-episodes-close {
-  display: none;
+.watch-season-tab.active {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #fff;
 }
 
-.watch-episodes-list {
+.watch-episodes-panel__list {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  padding: 0.65rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
-.watch-episode-item {
+.watch-container--theater .watch-episodes-panel__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 0.6rem;
+  max-height: 360px;
+}
+
+.watch-ep-card {
+  width: 100%;
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: 6px;
+  padding: 0.55rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.02);
+  text-align: left;
+  color: #fff;
   cursor: pointer;
-  transition: background var(--dur-fast);
+  transition: background var(--dur-fast), border-color var(--dur-fast);
 }
 
-.watch-episode-item:hover {
-  background: rgba(255, 255, 255, 0.08);
+.watch-ep-card:hover {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
 }
 
-.watch-episode-item.active {
-  background: rgba(229, 9, 20, 0.22);
-  border-left: 3px solid var(--c-accent);
+.watch-ep-card.active {
+  background: rgba(229, 9, 20, 0.16);
+  border-color: rgba(229, 9, 20, 0.55);
 }
 
-.ep-num {
-  font-weight: 700;
-  color: var(--c-text-3);
-  font-size: 0.9rem;
-  width: 22px;
+.watch-ep-card__thumb-wrap {
+  position: relative;
+  width: 104px;
+  height: 60px;
+  border-radius: 6px;
+  overflow: hidden;
   flex-shrink: 0;
+  background: #202026;
 }
 
-.ep-meta {
+.watch-ep-card__thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.watch-ep-card__thumb--empty {
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--c-text-2);
+}
+
+.watch-ep-card__overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+
+.watch-ep-card:hover .watch-ep-card__overlay {
+  opacity: 1;
+}
+
+.watch-ep-card__playing {
+  position: absolute;
+  left: 4px;
+  bottom: 4px;
+  padding: 0.12rem 0.4rem;
+  border-radius: 4px;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.watch-ep-card__body {
   display: flex;
   flex-direction: column;
+  gap: 0.2rem;
   min-width: 0;
+  flex: 1;
 }
 
-.ep-name {
-  font-size: 0.825rem;
+.watch-ep-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.watch-ep-card__name {
+  font-size: 0.84rem;
   font-weight: 600;
   color: #fff;
   white-space: nowrap;
@@ -417,24 +754,368 @@
   text-overflow: ellipsis;
 }
 
-.ep-dur {
+.watch-ep-card__dur {
   font-size: 0.7rem;
+  color: var(--c-text-3);
+  flex-shrink: 0;
+}
+
+.watch-ep-card__synopsis {
+  font-size: 0.74rem;
+  color: var(--c-text-2);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.watch-episodes-panel__empty {
+  padding: 1rem;
+  text-align: center;
+  font-size: 0.85rem;
   color: var(--c-text-3);
 }
 
-/* ── Hide Controls Overlay on Inactivity ─────────────────── */
+/* ── 4. WatchDetailsSection (Synopsis, Metadata & More Like This) ── */
 
-.watch-container.controls-hidden {
-  cursor: none;
+.watch-below {
+  grid-area: details;
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+  min-width: 0;
 }
 
-.watch-container.controls-hidden .watch-top-bar {
+.watch-details-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(220px, 1fr);
+  gap: 1.5rem;
+  padding: 1.35rem 1.5rem;
+  border-radius: 12px;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.watch-details-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  min-width: 0;
+}
+
+.watch-details-card__title {
+  font-size: clamp(1.2rem, 1rem + 0.8vw, 1.65rem);
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.watch-details-card__tagline {
+  margin-top: 0.25rem;
+  font-size: 0.88rem;
+  font-style: italic;
+  color: var(--c-text-2);
+}
+
+.watch-details-card__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  font-size: 0.84rem;
+  color: var(--c-text-soft);
+}
+
+.watch-rating-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+
+.watch-genre-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.watch-genre-chip {
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--c-text-soft);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+}
+
+.watch-genre-chip:hover {
+  background: rgba(229, 9, 20, 0.2);
+  border-color: rgba(229, 9, 20, 0.55);
+  color: #fff;
+}
+
+.watch-synopsis {
+  font-size: 0.9rem;
+  color: var(--c-text-soft);
+  line-height: 1.6;
+}
+
+.watch-synopsis--clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.watch-synopsis-toggle {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--c-accent);
+  cursor: pointer;
+}
+
+.watch-synopsis-toggle:hover {
+  text-decoration: underline;
+}
+
+.watch-details-card__credits {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding-left: 1.25rem;
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+
+.watch-credit-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.watch-credit-label {
+  color: var(--c-text-3);
+  font-weight: 600;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.watch-credit-value {
+  color: var(--c-text-soft);
+}
+
+/* More Like This Grid */
+
+.watch-related {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.watch-related__heading {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.watch-related__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 0.95rem;
+}
+
+.watch-related-card {
+  display: flex;
+  flex-direction: column;
+  background: #141418;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  overflow: hidden;
+  transition: transform var(--dur-fast), border-color var(--dur-fast), box-shadow var(--dur-fast);
+}
+
+.watch-related-card:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.watch-related-card__art {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #1d1d22;
+  cursor: pointer;
+}
+
+.watch-related-card__art .smart-img {
+  width: 100%;
+  height: 100%;
+}
+
+.watch-related-card__play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.4);
   opacity: 0;
-  transform: translateY(-20px);
-  pointer-events: none;
+  transition: opacity var(--dur-fast);
 }
 
-/* ── Loading / Fallback Screen ───────────────────────────── */
+.watch-related-card:hover .watch-related-card__play {
+  opacity: 1;
+}
+
+.watch-related-card__badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 0.14rem 0.45rem;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.75);
+  color: #e5e5e5;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.watch-related-card__info {
+  padding: 0.7rem 0.8rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.watch-related-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.watch-related-card__title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #fff;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.watch-related-card__title:hover {
+  color: var(--c-accent);
+}
+
+.watch-related-card__add {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  cursor: pointer;
+  transition: background var(--dur-fast), border-color var(--dur-fast);
+}
+
+.watch-related-card__add:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.watch-related-card__add.active {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+}
+
+.watch-related-card__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.74rem;
+  color: var(--c-text-2);
+}
+
+/* ── Native Fullscreen Mode (Android APK / Capacitor) ────── */
+
+.watch-container.watch-container--fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  background: #000;
+  z-index: 999;
+}
+
+.watch-container.watch-container--fullscreen .watch-header,
+.watch-container.watch-container--fullscreen .watch-action-bar,
+.watch-container.watch-container--fullscreen .watch-mobile-tabs,
+.watch-container.watch-container--fullscreen .watch-episodes-panel,
+.watch-container.watch-container--fullscreen .watch-chat-panel,
+.watch-container.watch-container--fullscreen .watch-below {
+  display: none !important;
+}
+
+.watch-container.watch-container--fullscreen .watch-main {
+  display: block;
+  max-width: none;
+  padding: 0;
+  height: 100%;
+  overflow: visible;
+}
+
+.watch-container.watch-container--fullscreen .watch-center-pane {
+  display: block;
+  overflow: visible;
+  height: 100%;
+  padding: 0;
+  gap: 0;
+}
+
+.watch-container.watch-container--fullscreen .watch-stage,
+.watch-container.watch-container--fullscreen .watch-player-shell {
+  position: static;
+  height: 100%;
+  gap: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.watch-container.watch-container--fullscreen .watch-player-frame--fullscreen {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  width: 100dvw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  border: none;
+  box-shadow: none;
+  z-index: 1000;
+}
+
+/* ── Loading & Not Found Screens ─────────────────────────── */
 
 .watch-loading-screen {
   min-height: 100vh;
@@ -459,446 +1140,692 @@
 }
 
 /* ══════════════════════════════════════════════════════════
-   MOBILE RESPONSIVENESS & TOUCH OPTIMIZATIONS
+   RESPONSIVE BREAKPOINTS (Tablet, Mobile Portrait & APK)
    ══════════════════════════════════════════════════════════ */
 
-@keyframes slide-up {
-  from {
-    transform: translateY(100%);
-    opacity: 0.4;
+/* Compact desktop (1025px - 1280px): keep all 3 independent panes side by side with tighter sidebars */
+@media (max-width: 1280px) {
+  .watch-main--both-sidebars {
+    grid-template-columns: 255px minmax(0, 1fr) 285px;
+    gap: 0.9rem;
   }
-  to {
-    transform: translateY(0);
-    opacity: 1;
+
+  .watch-main--both-sidebars .watch-ep-card__thumb-wrap {
+    width: 72px;
+    height: 44px;
   }
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* Tablets & Small Desktops (<= 768px) */
-@media (max-width: 768px) {
-  .watch-top-bar {
-    padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+@media (max-width: 1024px) {
+  /* Native app portrait layout: locked 100dvh with pinned top video + tabbed scrollable lower pane */
+  .watch-container,
+  .watch-container--theater {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 0;
   }
 
-  .watch-main-title {
-    max-width: 180px;
-    font-size: 1rem;
+  .watch-header {
+    position: relative;
+    flex-shrink: 0;
+    padding: max(0.55rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right)) 0.55rem max(0.85rem, env(safe-area-inset-left));
   }
 
-  .watch-sub-title {
-    max-width: 180px;
-    font-size: 0.725rem;
+  .watch-main,
+  .watch-container--theater .watch-main--cinema {
+    flex: 1;
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 
-  .badge-text {
+  .watch-center-pane {
+    display: contents;
+  }
+
+  /* 1. Pinned Unified Player Shell + Integrated Transport Dock */
+  .watch-stage {
+    order: 1;
+    flex-shrink: 0;
+    background: #070709;
+  }
+
+  .watch-player-shell {
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+
+  .watch-player-frame,
+  .watch-container--theater .watch-player-frame {
+    max-height: 38dvh;
+  }
+
+  .watch-action-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.3rem 0.55rem;
+    min-height: 40px;
+  }
+
+  .watch-action-bar::-webkit-scrollbar {
     display: none;
   }
 
-  .watch-shield-badge,
-  .watch-quality-badge {
-    padding: 0.4rem 0.55rem;
-    border-radius: 50%;
+  .watch-action-bar__left,
+  .watch-action-bar__right {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    gap: 0.25rem;
+  }
+
+  .watch-ctrl-btn--desktop-only {
+    display: none;
+  }
+
+  /* 2. Tab Switcher Bar Directly Below Player */
+  .watch-mobile-tabs {
+    order: 2;
+    display: flex;
+    flex-shrink: 0;
+    background: #111115;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* 3. Single Active Scrollable Tab Pane (Zero Nested Scroll Fighting) */
+  .watch-episodes-panel,
+  .watch-chat-panel,
+  .watch-below {
+    order: 3;
+    display: none;
+  }
+
+  .watch-main[data-mobile-tab='episodes'] .watch-episodes-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+    border: none;
+    background: #0f0f13;
+  }
+
+  .watch-episodes-panel__list,
+  .watch-container--theater .watch-episodes-panel__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    padding: 0.6rem 0.75rem max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  .watch-main[data-mobile-tab='chat'] .watch-chat-panel {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 0;
+  }
+
+  .watch-main[data-mobile-tab='info'] .watch-below {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0.9rem 0.85rem max(1.75rem, env(safe-area-inset-bottom));
+    gap: 1.25rem;
+  }
+
+  .watch-details-card {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.05rem;
+  }
+
+  .watch-details-card__credits {
+    padding-left: 0;
+    padding-top: 0.9rem;
+    border-left: none;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
   }
 }
 
-/* Mobile Phones (<= 640px) */
 @media (max-width: 640px) {
-  .watch-top-bar {
-    padding: max(0.6rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.6rem max(0.75rem, env(safe-area-inset-left));
-    gap: 0.5rem;
+  .watch-header {
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.7rem, env(safe-area-inset-right)) 0.5rem max(0.7rem, env(safe-area-inset-left));
   }
 
-  .watch-top-left {
+  .watch-header__left {
+    gap: 0.55rem;
+  }
+
+  .watch-icon-btn {
+    width: 34px;
+    height: 34px;
+  }
+
+  .watch-btn-label {
+    display: none;
+  }
+
+  .watch-header-btn {
+    padding: 0.45rem;
+    width: 34px;
+    height: 34px;
+  }
+
+  .watch-player-btn {
+    height: 32px;
+    padding: 0 0.55rem;
+    font-size: 0.74rem;
+  }
+
+  .watch-player-btn--icon {
+    width: 34px;
+    padding: 0;
+  }
+
+  .watch-mobile-tab {
+    padding: 0.62rem 0.35rem;
+    font-size: 0.76rem;
+    gap: 0.32rem;
+  }
+
+  /* Compact episode rows on mobile so more episodes fit cleanly */
+  .watch-ep-card {
+    padding: 0.45rem;
     gap: 0.65rem;
   }
 
-  .watch-back-btn {
-    width: 36px;
-    height: 36px;
+  .watch-ep-card__thumb-wrap,
+  .watch-main--both-sidebars .watch-ep-card__thumb-wrap {
+    width: 80px;
+    height: 46px;
   }
 
-  .watch-main-title {
-    max-width: 130px;
-    font-size: 0.925rem;
+  .watch-ep-card__name {
+    font-size: 0.8rem;
   }
 
-  .watch-sub-title {
-    max-width: 130px;
-    font-size: 0.7rem;
+  .watch-ep-card__synopsis {
+    font-size: 0.71rem;
+    -webkit-line-clamp: 1;
   }
 
-  /* Hide badge pills to save space on narrow phones */
-  .watch-shield-badge,
-  .watch-quality-badge {
+  .watch-related__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .watch-player-btn--transport .watch-player-btn__text {
     display: none;
   }
+}
 
-  /* Icon-only mode for pill buttons */
-  .pill-text {
-    display: none;
+/* Mobile & APK Landscape Split View (Phone rotated sideways without OS fullscreen) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .watch-header {
+    padding: max(0.28rem, env(safe-area-inset-top)) max(0.85rem, env(safe-area-inset-right)) 0.28rem max(0.85rem, env(safe-area-inset-left));
   }
 
-  .watch-pill-btn {
-    padding: 0.45rem 0.65rem;
-    border-radius: 9999px;
-  }
-
-  /* Bottom sheet drawer for episodes on mobile */
-  .watch-episodes-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(4px);
-    z-index: 45;
-    animation: fade-in 150ms var(--ease);
-  }
-
-  .watch-episodes-menu {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: 75dvh;
-    background: rgba(16, 16, 20, 0.98);
-    border: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 18px 18px 0 0;
-    padding: 0.85rem 1rem max(1.5rem, env(safe-area-inset-bottom)) 1rem;
-    box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.95);
-    z-index: 50;
-    animation: slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .watch-episodes-handle {
-    display: block;
-    width: 38px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.25);
-    border-radius: 9999px;
-    margin: 0 auto 0.65rem auto;
-  }
-
-  .watch-episodes-title-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding-bottom: 0.65rem;
-    margin-bottom: 0.65rem;
-  }
-
-  .watch-episodes-heading {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 80%;
-  }
-
-  .watch-episodes-close {
-    display: grid;
-    place-items: center;
+  .watch-icon-btn,
+  .watch-header-btn {
     width: 30px;
     height: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 50%;
-    color: #fff;
-    cursor: pointer;
   }
 
-  .watch-episode-item {
-    padding: 0.75rem 0.65rem;
+  .watch-header__name {
+    font-size: 0.86rem;
   }
 
-  .ep-name {
-    font-size: 0.875rem;
-  }
-}
-
-/* Extra small screens (<= 380px) */
-@media (max-width: 380px) {
-  .watch-main-title {
-    max-width: 100px;
-  }
-  .watch-sub-title {
-    max-width: 100px;
-  }
-  .watch-pill-btn {
-    padding: 0.4rem 0.55rem;
-  }
-}
-
-/* Mobile Landscape Viewport (Phone rotated sideways) */
-@media (orientation: landscape) and (max-height: 520px) {
-  .watch-top-bar {
-    padding: max(0.4rem, env(safe-area-inset-top), var(--safe-area-inset-top, 0px))
-      max(1rem, env(safe-area-inset-right), var(--safe-area-inset-right, 0px))
-      0.4rem
-      max(1rem, env(safe-area-inset-left), var(--safe-area-inset-left, 0px));
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 70%, transparent 100%);
+  .watch-header__meta {
+    font-size: 0.68rem;
   }
 
-  .watch-back-btn {
+  .watch-main,
+  .watch-container--theater .watch-main--cinema {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(245px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'player tabs'
+      'player panel';
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .watch-stage {
+    grid-area: player;
+    order: initial;
+    height: 100%;
+    min-height: 0;
+    border-right: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .watch-player-shell {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .watch-player-frame,
+  .watch-container--theater .watch-player-frame {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    aspect-ratio: auto;
+  }
+
+  .watch-action-bar {
+    padding: 0.24rem 0.45rem;
+    min-height: 36px;
+  }
+
+  .watch-player-btn {
+    height: 30px;
+    padding: 0 0.48rem;
+    font-size: 0.72rem;
+  }
+
+  .watch-player-btn--icon {
     width: 32px;
-    height: 32px;
+    padding: 0;
   }
 
-  .watch-main-title {
-    font-size: 0.9rem;
-    max-width: 260px;
+  .watch-mobile-tabs {
+    grid-area: tabs;
+    order: initial;
   }
 
-  .watch-sub-title {
-    font-size: 0.7rem;
-    max-width: 260px;
+  .watch-mobile-tab {
+    padding: 0.45rem 0.3rem;
+    font-size: 0.72rem;
+    gap: 0.25rem;
   }
 
-  .watch-pill-btn {
-    padding: 0.35rem 0.6rem;
-    font-size: 0.75rem;
+  .watch-main[data-mobile-tab='episodes'] .watch-episodes-panel,
+  .watch-main[data-mobile-tab='chat'] .watch-chat-panel,
+  .watch-main[data-mobile-tab='info'] .watch-below {
+    grid-area: panel;
+    order: initial;
+    height: 100%;
+    min-height: 0;
   }
 
-  .watch-pill-btn--icon {
-    width: 32px;
-    height: 32px;
+  .watch-episodes-panel__header {
+    padding: 0.5rem 0.65rem 0.45rem;
   }
 
-  .watch-episodes-menu {
-    max-height: 85dvh;
+  .watch-related__grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-
 
 /* ══════════════════════════════════════════════════════════
-   MOBILE RESPONSIVENESS & TOUCH OPTIMIZATIONS
+   TOP-RIGHT SLIDING DONATION NOTIFICATION (Above Chat Window)
    ══════════════════════════════════════════════════════════ */
 
-@keyframes slide-up {
-  from {
-    transform: translateY(100%);
-    opacity: 0.4;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@keyframes fade-in {
+@keyframes watch-toast-slide-in {
   from {
     opacity: 0;
+    transform: translate3d(28px, -10px, 0) scale(0.96);
   }
   to {
     opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-/* Tablets & Small Desktops (<= 768px) */
-@media (max-width: 768px) {
-  .watch-top-bar {
-    padding: max(0.75rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+@keyframes watch-toast-countdown {
+  from {
+    transform: scaleX(1);
   }
-
-  .watch-main-title {
-    max-width: 180px;
-    font-size: 1rem;
-  }
-
-  .watch-sub-title {
-    max-width: 180px;
-    font-size: 0.725rem;
-  }
-
-  .badge-text {
-    display: none;
-  }
-
-  .watch-shield-badge,
-  .watch-quality-badge {
-    padding: 0.4rem 0.55rem;
-    border-radius: 50%;
+  to {
+    transform: scaleX(0);
   }
 }
 
-/* Mobile Phones (<= 640px) */
-@media (max-width: 640px) {
-  .watch-top-bar {
-    padding: max(0.6rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.6rem max(0.75rem, env(safe-area-inset-left));
-    gap: 0.5rem;
-  }
+.watch-donate-toast-wrap {
+  position: fixed;
+  top: max(4.65rem, calc(env(safe-area-inset-top) + 4.15rem));
+  right: max(1.25rem, env(safe-area-inset-right));
+  left: auto;
+  width: min(334px, calc(100vw - 1.5rem));
+  z-index: 220;
+  pointer-events: none;
+  animation: watch-toast-slide-in 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
-  .watch-top-left {
-    gap: 0.65rem;
-  }
+.watch-donate-toast-shell {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
 
-  .watch-back-btn {
-    width: 36px;
-    height: 36px;
-  }
+.watch-donate-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.78);
+}
 
-  .watch-main-title {
-    max-width: 130px;
-    font-size: 0.925rem;
-  }
+.watch-donate-track {
+  display: flex;
+  width: 100%;
+  will-change: transform;
+}
 
-  .watch-sub-title {
-    max-width: 130px;
-    font-size: 0.7rem;
-  }
+.watch-donate-track--animated {
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-  /* Hide badge pills to save space on narrow phones */
-  .watch-shield-badge,
-  .watch-quality-badge {
-    display: none;
-  }
+.watch-donate-slide-wrap {
+  flex: 0 0 100%;
+  min-width: 100%;
+}
 
-  /* Icon-only mode for pill buttons */
-  .pill-text {
-    display: none;
-  }
+.watch-donate-slide {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-align: left;
+  padding: 0.58rem 2.45rem 0.64rem 0.68rem;
+  cursor: pointer;
+  transition: filter var(--dur-fast) var(--ease);
+}
 
-  .watch-pill-btn {
-    padding: 0.45rem 0.65rem;
-    border-radius: 9999px;
-  }
+.watch-donate-slide--gcash {
+  background: #1972f9;
+}
 
-  /* Bottom sheet drawer for episodes on mobile */
-  .watch-episodes-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.65);
-    backdrop-filter: blur(4px);
-    z-index: 45;
-    animation: fade-in 150ms var(--ease);
-  }
+.watch-donate-slide--paypal {
+  background: #003087;
+}
 
-  .watch-episodes-menu {
-    position: fixed;
+.watch-donate-slide:hover {
+  filter: brightness(1.06);
+}
+
+.watch-donate-slide__badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+}
+
+.watch-donate-slide__logo {
+  width: 19px;
+  height: 19px;
+  object-fit: contain;
+}
+
+.watch-donate-slide__copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+}
+
+.watch-donate-slide__title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-donate-slide__subtitle {
+  font-size: 0.69rem;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-donate-slide__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.36rem 0.64rem;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #1972f9;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  transition: background-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.watch-donate-slide--paypal .watch-donate-slide__cta {
+  color: #003087;
+}
+
+.watch-donate-slide:hover .watch-donate-slide__cta {
+  background: #f0f7ff;
+}
+
+.watch-donate-slide:active .watch-donate-slide__cta {
+  transform: scale(0.96);
+}
+
+.watch-donate-toast__close {
+  position: absolute;
+  top: 50%;
+  right: 0.45rem;
+  transform: translateY(-50%);
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  cursor: pointer;
+  transition: background var(--dur-fast), transform var(--dur-fast);
+}
+
+.watch-donate-toast__close:hover {
+  background: rgba(0, 0, 0, 0.48);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.watch-donate-toast__progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(255, 255, 255, 0.78);
+  transform-origin: left center;
+  animation-name: watch-toast-countdown;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  pointer-events: none;
+}
+
+.watch-donate-toast-shell--paused .watch-donate-toast__progress {
+  animation-play-state: paused;
+}
+
+.watch-donate-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  padding: 0.18rem 0.48rem;
+  border-radius: 999px;
+  background: rgba(11, 11, 13, 0.78);
+  backdrop-filter: blur(8px);
+}
+
+.watch-donate-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+  transition: width 220ms var(--ease), background-color 220ms var(--ease);
+}
+
+.watch-donate-dot--active {
+  width: 18px;
+}
+
+.watch-donate-dot--gcash {
+  background: #1972f9;
+}
+
+.watch-donate-dot--paypal {
+  background: #3b82f6;
+}
+
+@keyframes watch-toast-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 1280px) {
+  .watch-donate-toast-wrap {
+    width: min(295px, calc(100vw - 1.5rem));
+  }
+}
+
+/* Mobile & Tablet Portrait: place donation toast above bottom bar/composer so header & player stay 100% clear */
+@media (max-width: 1024px) {
+  .watch-donate-toast-wrap {
     top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    max-height: 75dvh;
-    background: rgba(16, 16, 20, 0.98);
-    border: none;
-    border-top: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 18px 18px 0 0;
-    padding: 0.85rem 1rem max(1.5rem, env(safe-area-inset-bottom)) 1rem;
-    box-shadow: 0 -12px 48px rgba(0, 0, 0, 0.95);
-    z-index: 50;
-    animation: slide-up 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    bottom: max(4.35rem, calc(env(safe-area-inset-bottom) + 3.9rem));
+    left: 0.65rem;
+    right: 0.65rem;
+    width: auto;
+    max-width: 400px;
+    margin: 0 auto;
+    animation-name: watch-toast-slide-up;
   }
 
-  .watch-episodes-handle {
-    display: block;
-    width: 38px;
-    height: 4px;
-    background: rgba(255, 255, 255, 0.25);
-    border-radius: 9999px;
-    margin: 0 auto 0.65rem auto;
-  }
-
-  .watch-episodes-title-row {
-    display: flex;
+  .watch-donate-toast-shell {
     align-items: center;
-    justify-content: space-between;
-    padding-bottom: 0.65rem;
-    margin-bottom: 0.65rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .watch-donate-carousel {
+    border-radius: 11px;
   }
 
-  .watch-episodes-heading {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 80%;
+  .watch-donate-slide {
+    padding: 0.52rem 2.3rem 0.58rem 0.6rem;
+    gap: 0.52rem;
   }
 
-  .watch-episodes-close {
-    display: grid;
-    place-items: center;
+  .watch-donate-slide__badge {
     width: 30px;
     height: 30px;
-    background: rgba(255, 255, 255, 0.1);
-    border: none;
-    border-radius: 50%;
-    color: #fff;
-    cursor: pointer;
+    border-radius: 8px;
   }
 
-  .watch-episode-item {
-    padding: 0.75rem 0.65rem;
+  .watch-donate-slide__logo {
+    width: 18px;
+    height: 18px;
   }
 
-  .ep-name {
-    font-size: 0.875rem;
-  }
-}
-
-/* Extra small screens (<= 380px) */
-@media (max-width: 380px) {
-  .watch-main-title {
-    max-width: 100px;
-  }
-  .watch-sub-title {
-    max-width: 100px;
-  }
-  .watch-pill-btn {
-    padding: 0.4rem 0.55rem;
-  }
-}
-
-/* Mobile Landscape Viewport (Phone rotated sideways) */
-@media (orientation: landscape) and (max-height: 520px) {
-  .watch-top-bar {
-    padding: max(0.4rem, env(safe-area-inset-top), var(--safe-area-inset-top, 0px))
-      max(1rem, env(safe-area-inset-right), var(--safe-area-inset-right, 0px))
-      0.4rem
-      max(1rem, env(safe-area-inset-left), var(--safe-area-inset-left, 0px));
-    background: linear-gradient(180deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.3) 70%, transparent 100%);
+  .watch-donate-slide__title {
+    font-size: 0.77rem;
   }
 
-  .watch-back-btn {
-    width: 32px;
-    height: 32px;
+  .watch-donate-slide__subtitle {
+    font-size: 0.67rem;
   }
 
-  .watch-main-title {
-    font-size: 0.9rem;
-    max-width: 260px;
-  }
-
-  .watch-sub-title {
+  .watch-donate-slide__cta {
+    padding: 0.34rem 0.58rem;
     font-size: 0.7rem;
-    max-width: 260px;
+    gap: 0.24rem;
   }
 
-  .watch-pill-btn {
-    padding: 0.35rem 0.6rem;
-    font-size: 0.75rem;
+  .watch-donate-toast__close {
+    right: 0.4rem;
+    width: 22px;
+    height: 22px;
+  }
+}
+
+/* Mobile Landscape Split View: tuck toast at top-right over right pane so left video stays completely clear */
+@media (orientation: landscape) and (max-height: 520px) {
+  .watch-donate-toast-wrap {
+    top: max(2.85rem, calc(env(safe-area-inset-top) + 2.55rem));
+    bottom: auto;
+    left: auto;
+    right: max(0.65rem, env(safe-area-inset-right));
+    width: min(265px, 38vw);
+    margin: 0;
+    animation-name: watch-toast-slide-in;
   }
 
-  .watch-pill-btn--icon {
-    width: 32px;
-    height: 32px;
+  .watch-donate-toast-shell {
+    align-items: flex-end;
   }
 
-  .watch-episodes-menu {
-    max-height: 85dvh;
+  .watch-donate-slide__subtitle {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .watch-donate-slide__subtitle {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch-donate-toast-wrap,
+  .watch-donate-toast__progress {
+    animation: none;
+  }
+
+  .watch-donate-track--animated {
+    transition: none;
   }
 }

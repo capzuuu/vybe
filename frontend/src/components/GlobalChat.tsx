@@ -32,8 +32,13 @@ import {
 } from '../services/chatRecommendationService';
 import {
   GlobalChatClient,
+  getChatSessionId,
   getGuestChatNickname,
+  isChatMessageOwnedByViewer,
+  isReplyTargetOwnedByViewer,
+  resolveReplySenderLabel,
   saveGuestChatNickname,
+  type ChatViewerIdentity,
   type GlobalChatSnapshot,
   type TypingPeer,
 } from '../services/globalChatService';
@@ -427,6 +432,8 @@ function renderMessageText(
 interface SwipeableChatMessageProps {
   msg: GlobalChatMessage;
   isOwn: boolean;
+  quotedSenderLabel?: string;
+  isQuotedOwn?: boolean;
   isHighlighted: boolean;
   onReply: (msg: GlobalChatMessage) => void;
   onOpenTitle: (rec: { id: string }) => void;
@@ -437,6 +444,8 @@ interface SwipeableChatMessageProps {
 function SwipeableChatMessage({
   msg,
   isOwn,
+  quotedSenderLabel,
+  isQuotedOwn = false,
   isHighlighted,
   onReply,
   onOpenTitle,
@@ -574,10 +583,13 @@ function SwipeableChatMessage({
           <button
             type="button"
             className={`global-chat-reply-quote ${isOwn ? 'global-chat-reply-quote--own' : ''}`}
+            data-quoted-own={isQuotedOwn ? 'true' : undefined}
             onClick={() => onJumpToMessage(msg.reply_to!.id)}
             title="Jump to original message"
           >
-            <span className="global-chat-reply-quote__sender">{msg.reply_to.sender}</span>
+            <span className="global-chat-reply-quote__sender">
+              {quotedSenderLabel || msg.reply_to.sender}
+            </span>
             <span className="global-chat-reply-quote__text">{msg.reply_to.text}</span>
           </button>
         )}
@@ -629,7 +641,16 @@ function SwipeableChatMessage({
   );
 }
 
-export function GlobalChat() {
+export interface GlobalChatProps {
+  /** Docked inline mode (used on the Watch page sidebar) instead of floating FAB/drawer. */
+  embedded?: boolean;
+  /** Optional close callback for embedded mode. */
+  onClose?: () => void;
+  /** Optional custom handler when a mentioned title card is clicked. */
+  onSelectTitle?: (titleId: string) => void;
+}
+
+export function GlobalChat({ embedded = false, onClose, onSelectTitle }: GlobalChatProps = {}) {
   const location = useLocation();
   const isMobile = useIsMobile();
   const { user, isAuthenticated } = useAuth();
@@ -638,9 +659,9 @@ export function GlobalChat() {
   const { openDetails } = useDetails();
   const { showToast } = useToast();
 
-  const isHiddenRoute = HIDDEN_ROUTE_PREFIXES.some((prefix) =>
-    location.pathname.startsWith(prefix),
-  );
+  const isHiddenRoute =
+    !embedded &&
+    HIDDEN_ROUTE_PREFIXES.some((prefix) => location.pathname.startsWith(prefix));
 
   const clientRef = useRef<GlobalChatClient | null>(null);
   const titlesRef = useRef(titles);
@@ -705,17 +726,37 @@ export function GlobalChat() {
     latestPullY: number;
   } | null>(null);
 
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const listEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mentionListRef = useRef<HTMLDivElement>(null);
   const typingTimerRef = useRef<number | null>(null);
   const highlightTimerRef = useRef<number | null>(null);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const isOpenRef = useRef(isOpen);
-  isOpenRef.current = isOpen;
+  const effectiveOpen = embedded || isOpen;
+  const isOpenRef = useRef(effectiveOpen);
+  isOpenRef.current = effectiveOpen;
   const lastSeenMessageIdRef = useRef<string | null>(null);
 
-  useLockBodyScroll(isOpen && isMobile);
+  useLockBodyScroll(!embedded && isOpen && isMobile);
+
+  const currentUserId = isAuthenticated ? (user?.id ?? null) : null;
+  const currentUserIdRef = useRef<string | null>(currentUserId);
+  currentUserIdRef.current = currentUserId;
+
+  const mySessionId = useMemo(() => getChatSessionId(), []);
+  const viewerIdentity = useMemo<ChatViewerIdentity>(
+    () => ({ userId: currentUserId, sessionId: mySessionId }),
+    [currentUserId, mySessionId],
+  );
+
+  const messageById = useMemo(() => {
+    const map = new Map<string, GlobalChatMessage>();
+    for (const m of snapshot.messages) {
+      map.set(m.id, m);
+    }
+    return map;
+  }, [snapshot.messages]);
 
   const senderName = useMemo(() => {
     if (isAuthenticated) {
@@ -761,10 +802,12 @@ export function GlobalChat() {
         return;
       }
 
-      if (
-        latestLive.id !== lastSeenMessageIdRef.current &&
-        latestLive.session_id !== client.getSessionId()
-      ) {
+      const isOwnLive = isChatMessageOwnedByViewer(latestLive, {
+        userId: currentUserIdRef.current,
+        sessionId: client.getSessionId(),
+      });
+
+      if (latestLive.id !== lastSeenMessageIdRef.current && !isOwnLive) {
         lastSeenMessageIdRef.current = latestLive.id;
         setUnreadCount((count) => Math.min(99, count + 1));
       }
@@ -794,8 +837,12 @@ export function GlobalChat() {
 
   const closeChatDrawer = useCallback(() => {
     setMobileSheetDragY(0);
+    if (embedded) {
+      onClose?.();
+      return;
+    }
     setIsOpen(false);
-  }, []);
+  }, [embedded, onClose]);
 
   // @ Mention lookup (instant local catalog + live TMDB search for movies, series, K-Drama, anime)
   const activeMention = useMemo(
@@ -803,7 +850,7 @@ export function GlobalChat() {
     [draft, cursorPos, attachedMention],
   );
   const mentionOpen =
-    isOpen && activeMention !== null && dismissedMentionStart !== activeMention.start;
+    effectiveOpen && activeMention !== null && dismissedMentionStart !== activeMention.start;
   const mentionQuery = activeMention ? activeMention.query.trim() : '';
 
   // Clear stale dismissal when user moves to a different @ token or removes @
@@ -821,7 +868,7 @@ export function GlobalChat() {
 
   // Lazily load & cache K-Drama catalog when chat opens so K-Dramas are always available in @ mentions
   useEffect(() => {
-    if (!isOpen || kdramaPool.length > 0) return;
+    if (!effectiveOpen || kdramaPool.length > 0) return;
     let cancelled = false;
     setIsLoadingKDrama(true);
     loadKDramaPool()
@@ -838,7 +885,7 @@ export function GlobalChat() {
     return () => {
       cancelled = true;
     };
-  }, [isOpen, kdramaPool.length, registerTitles]);
+  }, [effectiveOpen, kdramaPool.length, registerTitles]);
 
   const mentionCatalog = useMemo(
     () => (kdramaPool.length > 0 ? [...titles, ...kdramaPool] : titles),
@@ -913,34 +960,41 @@ export function GlobalChat() {
     activeEl?.scrollIntoView({ block: 'nearest' });
   }, [activeMentionIdx, mentionOpen]);
 
-  // Close mention popup, cancel reply, or close chat on Escape key
+  // Close mention popup, cancel reply, or close floating chat on Escape key
   useEffect(() => {
-    if (!isOpen) return;
+    if (!effectiveOpen) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (mentionOpen && activeMention) {
           setDismissedMentionStart(activeMention.start);
         } else if (replyingTo) {
           setReplyingTo(null);
-        } else {
+        } else if (!embedded) {
           closeChatDrawer();
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, mentionOpen, activeMention, replyingTo, closeChatDrawer]);
+  }, [effectiveOpen, embedded, mentionOpen, activeMention, replyingTo, closeChatDrawer]);
 
-  // Auto-scroll to latest message when open
+  // Auto-scroll to latest message when open (without scrolling outer page in embedded mode)
   useEffect(() => {
-    if (!isOpen) return;
+    if (!effectiveOpen) return;
     setUnreadCount(0);
     const latest = snapshot.messages[snapshot.messages.length - 1];
     if (latest) {
       lastSeenMessageIdRef.current = latest.id;
     }
-    listEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [isOpen, snapshot.messages.length]);
+    if (embedded) {
+      const el = messagesContainerRef.current;
+      if (el) {
+        el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      }
+    } else {
+      listEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [effectiveOpen, embedded, snapshot.messages.length]);
 
   const senderAvatar = activeProfile?.avatar ?? 0;
 
@@ -1238,6 +1292,7 @@ export function GlobalChat() {
       if (!trimmed && !attachedCard) return;
 
       const sent = client.sendMessage({
+        userId: currentUserId,
         sender: senderName,
         avatar: senderAvatar,
         isAuthenticated: Boolean(isAuthenticated),
@@ -1260,7 +1315,7 @@ export function GlobalChat() {
         showToast('Reconnecting to Global Chat…', { icon: 'info' });
       }
     },
-    [attachedMention, isAuthenticated, replyingTo, senderAvatar, senderName, showToast],
+    [attachedMention, currentUserId, isAuthenticated, replyingTo, senderAvatar, senderName, showToast],
   );
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -1270,21 +1325,26 @@ export function GlobalChat() {
 
   const handleOpenMentionedTitle = useCallback(
     (rec: { id: string }) => {
+      if (onSelectTitle) {
+        onSelectTitle(rec.id);
+        return;
+      }
       const matched = getTitle(rec.id);
-      if (isMobile) {
+      if (isMobile && !embedded) {
         closeChatDrawer();
       }
       openDetails(rec.id, matched);
     },
-    [closeChatDrawer, getTitle, isMobile, openDetails],
+    [closeChatDrawer, embedded, getTitle, isMobile, onSelectTitle, openDetails],
   );
 
   const handleStartReply = useCallback((msg: GlobalChatMessage) => {
-    const isOwn = msg.session_id === (clientRef.current?.getSessionId() || '');
     setReplyingTo({
       id: msg.id,
-      sender: isOwn ? 'You' : msg.sender,
+      sender: msg.sender,
       text: buildReplyPreviewText(msg),
+      user_id: msg.user_id ?? null,
+      session_id: msg.session_id,
     });
     window.setTimeout(() => inputRef.current?.focus(), 40);
   }, []);
@@ -1328,13 +1388,23 @@ export function GlobalChat() {
       ? 'Connecting…'
       : 'Reconnecting…';
 
-  const mySessionId = clientRef.current?.getSessionId() || '';
+  const replyingToSenderLabel = useMemo(
+    () =>
+      replyingTo
+        ? resolveReplySenderLabel(replyingTo, {
+            viewer: viewerIdentity,
+            messageById,
+          })
+        : '',
+    [replyingTo, viewerIdentity, messageById],
+  );
+
   const typingLabel = formatTypingLabel(snapshot.typingPeers);
 
   return (
     <>
       {/* Draggable Floating Global Chat Button (bounces every 10s when resting) */}
-      {!isOpen && (
+      {!embedded && !isOpen && (
         <div
           className={`global-chat-fab-anchor ${fabPos ? 'global-chat-fab-anchor--custom' : ''}`}
           style={fabPos ? { left: `${fabPos.x}px`, top: `${fabPos.y}px` } : undefined}
@@ -1375,38 +1445,47 @@ export function GlobalChat() {
         </div>
       )}
 
-      {/* Draggable & Icon-Adapted Global Chat Window */}
-      {isOpen && (
+      {/* Draggable Floating or Embedded Global Chat Window */}
+      {effectiveOpen && (
         <section
           ref={panelRef}
-          className={`global-chat-panel ${!isMobile && panelPos ? 'global-chat-panel--positioned' : ''} ${isDraggingPanel ? 'global-chat-panel--dragging' : ''
-            }`}
+          className={`global-chat-panel ${embedded ? 'global-chat-panel--embedded' : ''} ${
+            !embedded && !isMobile && panelPos ? 'global-chat-panel--positioned' : ''
+          } ${!embedded && isDraggingPanel ? 'global-chat-panel--dragging' : ''}`}
           style={
-            !isMobile && panelPos
-              ? {
-                left: `${panelPos.x}px`,
-                top: `${panelPos.y}px`,
-              }
-              : isMobile && mobileSheetDragY > 0
+            embedded
+              ? undefined
+              : !isMobile && panelPos
                 ? {
-                  transform: `translate3d(0, ${mobileSheetDragY}px, 0)`,
+                  left: `${panelPos.x}px`,
+                  top: `${panelPos.y}px`,
                 }
-                : undefined
+                : isMobile && mobileSheetDragY > 0
+                  ? {
+                    transform: `translate3d(0, ${mobileSheetDragY}px, 0)`,
+                  }
+                  : undefined
           }
-          role="dialog"
-          aria-modal={isMobile}
+          role={embedded ? 'complementary' : 'dialog'}
+          aria-modal={embedded ? undefined : isMobile}
           aria-label="Vybe Global Chat"
         >
-          {/* Draggable Header (free-drag on desktop/tablet, pull-down-to-close on mobile) */}
+          {/* Header (free-drag in floating mode, static in embedded Watch sidebar) */}
           <header
-            className={`global-chat-header ${isDraggingPanel ? 'global-chat-header--dragging' : ''}`}
-            onPointerDown={handlePanelHeaderPointerDown}
-            onPointerMove={handlePanelHeaderPointerMove}
-            onPointerUp={handlePanelHeaderPointerEnd}
-            onPointerCancel={handlePanelHeaderPointerEnd}
-            title={isMobile ? 'Pull down to close' : 'Drag header to move chat window'}
+            className={`global-chat-header ${!embedded && isDraggingPanel ? 'global-chat-header--dragging' : ''}`}
+            onPointerDown={embedded ? undefined : handlePanelHeaderPointerDown}
+            onPointerMove={embedded ? undefined : handlePanelHeaderPointerMove}
+            onPointerUp={embedded ? undefined : handlePanelHeaderPointerEnd}
+            onPointerCancel={embedded ? undefined : handlePanelHeaderPointerEnd}
+            title={
+              embedded
+                ? undefined
+                : isMobile
+                  ? 'Pull down to close'
+                  : 'Drag header to move chat window'
+            }
           >
-            {isMobile && <span className="global-chat-sheet-grip" aria-hidden="true" />}
+            {!embedded && isMobile && <span className="global-chat-sheet-grip" aria-hidden="true" />}
 
             <div className="global-chat-header__left">
               <span className="global-chat-header__icon-wrap">
@@ -1440,15 +1519,17 @@ export function GlobalChat() {
                 </button>
               )}
 
-              <button
-                type="button"
-                className="global-chat-icon-btn"
-                onClick={closeChatDrawer}
-                aria-label="Close Global Chat"
-                title="Close"
-              >
-                <X size={17} />
-              </button>
+              {(!embedded || onClose) && (
+                <button
+                  type="button"
+                  className="global-chat-icon-btn"
+                  onClick={closeChatDrawer}
+                  aria-label={embedded ? 'Hide Global Chat' : 'Close Global Chat'}
+                  title={embedded ? 'Hide Chat' : 'Close'}
+                >
+                  <X size={17} />
+                </button>
+              )}
             </div>
           </header>
 
@@ -1478,7 +1559,7 @@ export function GlobalChat() {
           )}
 
           {/* Message Feed */}
-          <div className="global-chat-messages" role="log" aria-live="polite">
+          <div ref={messagesContainerRef} className="global-chat-messages" role="log" aria-live="polite">
             {snapshot.messages.length === 0 ? (
               <div className="global-chat-empty">
                 <div className="global-chat-empty__icon">
@@ -1499,18 +1580,37 @@ export function GlobalChat() {
                 </button>
               </div>
             ) : (
-              snapshot.messages.map((msg) => (
-                <SwipeableChatMessage
-                  key={msg.id}
-                  msg={msg}
-                  isOwn={msg.session_id === mySessionId}
-                  isHighlighted={highlightedMsgId === msg.id}
-                  onReply={handleStartReply}
-                  onOpenTitle={handleOpenMentionedTitle}
-                  onJumpToMessage={handleJumpToMessage}
-                  registerRowRef={registerRowRef}
-                />
-              ))
+              snapshot.messages.map((msg) => {
+                const isOwn = isChatMessageOwnedByViewer(msg, viewerIdentity);
+                const replyOptions = msg.reply_to
+                  ? {
+                      viewer: viewerIdentity,
+                      messageById,
+                      parentMessage: msg,
+                    }
+                  : null;
+                const isQuotedOwn = replyOptions
+                  ? isReplyTargetOwnedByViewer(msg.reply_to, replyOptions)
+                  : false;
+                const quotedSenderLabel = replyOptions
+                  ? resolveReplySenderLabel(msg.reply_to, replyOptions)
+                  : undefined;
+
+                return (
+                  <SwipeableChatMessage
+                    key={msg.id}
+                    msg={msg}
+                    isOwn={isOwn}
+                    quotedSenderLabel={quotedSenderLabel}
+                    isQuotedOwn={isQuotedOwn}
+                    isHighlighted={highlightedMsgId === msg.id}
+                    onReply={handleStartReply}
+                    onOpenTitle={handleOpenMentionedTitle}
+                    onJumpToMessage={handleJumpToMessage}
+                    registerRowRef={registerRowRef}
+                  />
+                );
+              })
             )}
             <div ref={listEndRef} />
           </div>
@@ -1533,7 +1633,7 @@ export function GlobalChat() {
               <div className="global-chat-replying-bar__accent" aria-hidden="true" />
               <div className="global-chat-replying-bar__body">
                 <span className="global-chat-replying-bar__label">
-                  Replying to <strong>{replyingTo.sender}</strong>
+                  Replying to <strong>{replyingToSenderLabel}</strong>
                 </span>
                 <span className="global-chat-replying-bar__text">{replyingTo.text}</span>
               </div>
@@ -1730,7 +1830,7 @@ export function GlobalChat() {
                 onBlur={() => clientRef.current?.sendTyping(senderName, false)}
                 placeholder={
                   replyingTo
-                    ? `Reply to ${replyingTo.sender}…`
+                    ? `Reply to ${replyingToSenderLabel}…`
                     : `Type a message...`
                 }
                 maxLength={360}

@@ -7,13 +7,12 @@ import vybeLogo from '../assets/vybe-logo.png';
 import { useDetails } from '../contexts/UIContext';
 import { useToast } from '../contexts/ToastContext';
 import { useLockBodyScroll } from '../hooks';
-import { trackApkDownload } from '../services/realtimeMonitorService';
+import { APK_DOWNLOAD_URL, APK_VERSION, trackApkDownload } from '../services/realtimeMonitorService';
 import './app-download-prompt.css';
 
-const DISMISS_STORAGE_KEY = 'vybe_android_app_prompt_dismissed';
+const DISMISS_STORAGE_KEY = `vybe_android_app_prompt_dismissed_v${APK_VERSION}`;
 const SHOW_DELAY_MS = 850;
 const CLOSE_ANIMATION_MS = 180;
-const APK_DOWNLOAD_URL = '/Vybe.apk';
 
 type PromptPhase = 'closed' | 'open' | 'closing';
 
@@ -122,7 +121,7 @@ export function AppDownloadPrompt() {
     persistPromptDismissal();
     setDismissed(true);
     trackApkDownload('popup');
-    showToast('Downloading Vybe Android app (Vybe.apk)…', { icon: 'check' });
+    showToast(`Downloading Vybe Android app v${APK_VERSION} (Vybe.apk)…`, { icon: 'check' });
     // Let the native anchor download initiate before transitioning out.
     if (downloadStartTimerRef.current) window.clearTimeout(downloadStartTimerRef.current);
     downloadStartTimerRef.current = window.setTimeout(() => {
@@ -238,7 +237,7 @@ export function AppDownloadPrompt() {
           Download Android App
         </a>
 
-        <span className="app-prompt__meta">APK &middot; 1.8 MB</span>
+        <span className="app-prompt__meta">v{APK_VERSION} &middot; APK &middot; 2.7 MB</span>
 
         <button type="button" className="app-prompt__dismiss" onClick={dismiss}>
           Continue on website
