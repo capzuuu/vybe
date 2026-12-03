@@ -10,7 +10,7 @@ import {
 
 export const LIVE_ACTIVITY_CHANNEL = 'vybe:live-activity';
 export const ONLINE_STALE_MS = 120_000;
-export const APK_VERSION = '1.2';
+export const APK_VERSION = '1.2.1';
 export const APK_DOWNLOAD_URL = `/Vybe.apk?v=${APK_VERSION}`;
 
 export type ApkDownloadSource = 'popup' | 'footer' | 'profile_menu' | 'direct' | 'unknown';
